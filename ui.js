@@ -21,8 +21,17 @@
 
   let lastBf = '', lastDz = false, lastGw = '', lastVo = '', lastNw = '', lastScore = -1, lastClock = '', lastGap = -1, lastMul = '', lastCombo = -1, guideShown = '', capT = 0, runSeen = {}, resultAt = 0, res = null, cardBlob = null, eyesT = 0;
 
+  let lastDu = '', lastGa = -1, lastLi = 0, lastTower = false, pickAt = 0;
+  let clT = 0, lastClear = false;
+  const clockText = s => Math.floor(s / 60) + '分' + String(Math.floor(s % 60)).padStart(2, '0') + '秒';
   const timeText = h => { const m = Math.round(h * 6) * 10, hh = Math.floor(m / 60), mm = m % 60; return (hh ? hh + '時間' : '') + (mm || !hh ? mm + '分' : ''); };
 
+  // 道のり: いま何番目の夜か。その場所の夜を順に並べる（最後の夜をこえた後は、先へずらす）
+  function trip(i) {
+    const list = G().S.course === 'ura' ? window.NIGHTS_URA : window.NIGHTS, n = list.length, from = Math.max(0, i + 2 - n), out = [];
+    for (let k = 0; k < n; k++) out.push({ i: from + k, boss: !!G().nightCfg(from + k).boss });
+    return out;
+  }
   const UI = window.UI = {
     boot() {
       fontsReady.then(() => { });
@@ -31,34 +40,45 @@
     },
     toTitle() {
       G().title(); G().setPaused(false);
-      for (const id of ['hud', 'pad', 'bPause', 'sResult', 'sPause', 'sBook', 'sDress']) show($(id), false);
+      for (const id of ['hud', 'pad', 'bPause', 'sResult', 'sPause', 'sBook', 'sDress', 'sTower', 'sPick']) show($(id), false);
       show($('sTitle'), true); show($('bSound'), true);
       stage.classList.remove('shut', 'slowshut');
       const s = G().save;
       foeId = ''; drawCourses();   /* 最初の画面に戻ったら、えらんである相手から */
       window.SND && window.SND.music('title');
     },
-    startGame() {
+    startGame(tower) {
+      lastTower = !!tower; show($('sTower'), false); show($('sPick'), false);
       show($('sTitle'), false); show($('sResult'), false); show($('hud'), true); show($('bPause'), true); padShow();
       stage.classList.remove('shut', 'slowshut');
-      lastScore = -1; lastGap = -1; lastMul = ''; runSeen = {}; res = null; cardBlob = null; $('caption').classList.remove('on'); $('dawn').classList.remove('on'); $('dawnImg').classList.remove('on');
-      if (faceFor !== wearId()) { try { $('cutin').firstElementChild.style.backgroundImage = 'url(' + G().faceShot(820, 250).toDataURL('image/jpeg', 0.85) + ')'; faceFor = wearId(); } catch (e) { } }   /* 服を変えた時だけ撮り直す */
-      G().start(); window.SND && window.SND.unlock(); window.SND && window.SND.music('play'); SND('start');
+      lastScore = -1; lastGap = -1; lastMul = ''; runSeen = {}; res = null; cardBlob = null; $('caption').classList.remove('on'); $('dawn').classList.remove('on'); $('clear').classList.remove('on');
+      if (faceFor !== wearId()) { try { $('cutin').firstElementChild.style.backgroundImage = 'url(' + G().faceShot(820, 250).toDataURL('image/jpeg', 0.85) + ')'; $('clMe').style.backgroundImage = 'url(' + G().faceShot(120, 120, 17).toDataURL('image/jpeg', 0.85) + ')'; faceFor = wearId(); } catch (e) { } }   /* 服を変えた時だけ撮り直す */
+      G().start(lastTower); window.SND && window.SND.unlock(); window.SND && window.SND.music('play'); SND('start');
       try { window.ghTrack && window.ghTrack('game_start'); } catch (e) { }
     },
     night(i, n, first) {
       const rush = n.key === 'rush', ura = G().S.course === 'ura', bn = n.boss ? window.BOSSES[n.boss].name : '';
-      $('nightNo').textContent = rush ? 'ボス連戦　' + (i + 1) + '体目' : (ura ? '裏　' : '') + '第' + (i + 1) + '夜　' + n.name;
+      $('nightNo').textContent = rush ? '眠らない塔　' + (i + 1) + '階' : (ura ? '裏　' : '') + '第' + (i + 1) + '夜　' + n.name;
       $('sleepGoal').textContent = rush ? bn : '目標の睡眠　' + n.sleep;
-      $('banNo').textContent = rush ? 'ボス連戦' : (ura ? '裏の' : '') + '第' + (i + 1) + '夜'; $('banName').textContent = rush ? (i + 1) + '体目' : n.name; $('banGoal').innerHTML = rush ? '<b>' + esc(bn) + '</b>' : '目標の睡眠<b>' + esc(n.sleep) + '</b>';
+      $('trip').innerHTML = rush ? window.TOWER.map((t, k) => '<i class="' + (k < i ? 'done' : k === i ? 'now' : '') + '"></i>').join('') : trip(i).map(d => '<i class="' + (d.i < i ? 'done' : d.i === i ? 'now' : d.boss ? 'boss' : '') + '"></i>').join('');
+      $('banNo').textContent = rush ? '眠らない塔' : (ura ? '裏の' : '') + '第' + (i + 1) + '夜'; $('banName').textContent = rush ? (i + 1) + '階' : n.name; $('banGoal').innerHTML = rush ? '<b>' + esc(bn) + '</b>' : '目標の睡眠<b>' + esc(n.sleep) + '</b>';
       const b = $('banner'); b.classList.remove('on'); b.classList.toggle('late', !first); void b.offsetWidth; b.classList.add('on');   // 2夜目からは「夜明け」の後に出す
-      $('dawn').classList.remove('on');
+      $('dawn').classList.remove('on'); $('clear').classList.remove('on');
       if (!first) SND('night');
     },
     dawn(i, bonus) {
       $('dawn').classList.add('on');
-      const im = $('dawnImg'); im.classList.remove('on'); void im.offsetWidth; im.classList.add('on');
-      UI.popAt(stage.clientWidth / 2, stage.clientHeight * 0.36, '+' + bonus.toLocaleString(), 'deep', '');
+      const e = $('clear'), t = trip(i), n = t.length, at = k => 'calc(28px + (100% - 56px) * ' + (n > 1 ? k / (n - 1) : 0) + ')', a = t.findIndex(d => d.i === i), C = G().nightCfg, s0 = C(i).sleep, s1 = C(i + 1).sleep;
+      $('clNo').textContent = (G().S.course === 'ura' ? '裏　' : '') + '第' + (i + 1) + '夜'; $('clPt').textContent = '+' + bonus.toLocaleString();
+      $('clDots').innerHTML = t.map((d, k) => '<i class="' + (d.boss ? 'boss ' : '') + (k <= a ? 'done' : k === a + 1 ? 'next' : '') + '" style="left:' + at(k) + '"></i>').join('');
+      $('clA').textContent = s0; $('clB').textContent = s1; const same = s0 === s1; $('clA').style.display = $('clSleep').querySelector('svg').style.display = same ? 'none' : '';
+      const me = $('clMe');
+      e.classList.remove('on'); void e.offsetWidth; e.classList.add('on');
+      // 主人公の顔が、次の夜へとびうつる
+      const o = { duration: 620, delay: 1350, easing: 'cubic-bezier(.45,0,.3,1)', fill: 'both' }, l = $('clLine').firstElementChild, w = k => (n > 1 ? k / (n - 1) * 100 : 0) + '%';
+      me.getAnimations().forEach(x => x.cancel()); l.getAnimations().forEach(x => x.cancel());
+      me.animate([{ left: at(a) }, { left: at(a + 1) }], o); me.animate([{ transform: 'translateY(0) scale(1)' }, { transform: 'translateY(-26px) scale(1.12)', offset: 0.45 }, { transform: 'translateY(0) scale(1.1,.86)', offset: 0.9 }, { transform: 'none' }], o); l.animate([{ width: w(a) }, { width: w(a + 1) }], o);
+      clearTimeout(clT); clT = setTimeout(() => { if (e.classList.contains('on') && G().S.dawn > 0) SND('boyon'); }, 1900);
     },
     pop(p, text, kind, sub) { const [x, y] = G().project(p); UI.popAt(x, y, text, kind, sub); },
     popAt(x, y, text, kind, sub) {
@@ -92,8 +112,19 @@
     },
     refresh() { if (!$('sDress').classList.contains('hide')) drawDress(); },
 
+    // 眠らない塔: 力を3つから1つ選ぶ（floor = つぎの階）
+    pick(ids, floor) {
+      $('pickTitle').textContent = floor + '階へ'; show($('pad'), false); show($('bPause'), false); $('caption').classList.remove('on'); pickAt = performance.now();
+      $('pickList').innerHTML = ids.map((id, i) => { const p = window.POWERS.find(x => x.id === id); return '<button class="pw" data-i="' + i + '"><img src="' + G().icon(p.icon) + '" alt=""><span><b>' + esc(p.name) + '</b><span>' + esc(p.text) + '</span></span></button>'; }).join(''); show($('sPick'), true);
+    },
+
     // 1コマごと（遊んでいる時の表示）
     tick(S, dt) {
+      // 連打・空を飛ぶ間のボタンと、ためる棒、まぶた。変わった時だけ書く
+      { const du = S.mode === 'play' ? S.duel || '' : '', mash = du === 'mash' || du === 'lids', k = du + (mash ? S.mashNext : ''); if (k !== lastDu) { if (!k !== !lastDu) { lastDu = k; padShow(); } lastDu = k; const p = $('pad'); p.classList.toggle('mash', mash); p.classList.toggle('fly', du === 'fly'); stage.classList.toggle('flying', du === 'fly'); stage.classList.toggle('mashing', mash); for (const b of p.querySelectorAll('[data-d]')) b.classList.toggle('go', mash && +b.dataset.d === S.mashNext); }
+        const ga = S.mode === 'play' && S.gauge !== null && S.gauge !== undefined ? Math.round(Math.min(1, S.gauge) * 100) : -1; if (ga !== lastGa) { lastGa = ga; $('gauge').classList.toggle('on', ga >= 0); if (ga >= 0) $('gauge').firstElementChild.style.transform = 'scaleX(' + ga / 100 + ')'; }
+        const li = Math.round((S.lidK || 0) * 200) / 2; if (li !== lastLi) { lastLi = li; for (const [id, s] of [['duT', -1], ['duB', 1]]) { const e = $(id); e.style.visibility = li > 0 ? 'visible' : 'hidden'; e.style.transform = 'translateY(' + s * (100 - li) + '%)'; } } }
+      { const c = S.mode === 'play' && S.dawn > 0; if (c !== lastClear) { lastClear = c; stage.classList.toggle('clearing', c); if (c) $('caption').classList.remove('on'); } }   /* 夜をクリアした場面では、遊ぶための表示をしまう */
       if (winHud !== (S.cine === 'win')) { winHud = S.cine === 'win'; $('hud').classList.toggle('win', winHud); }   /* 見せ場の間は、点数などを隠す */
       // 今きいている効き目（下に小さな札。残りの長さを線で見せる）。変わった時だけ書く
       { const C = window.CFG, list = [['ride', S.ride, C.rideTime, 'ride'], ['power', S.power, C.powerTime, 'power'], ['shield', S.shield, 1, 'shield'], ['dbl', S.dbl, C.doubleTime, 'double'], ['magnet', S.magnet, C.magnetTime, 'magnet'], ['calm', S.calm, C.calmTime, 'calm'], ['drowsy', S.drowsy, C.drowsyTime, 'drowsy'], ['heavy', S.heavy, C.heavyTime, 'heavy']];
@@ -128,6 +159,7 @@
       res = r; resultAt = performance.now();
       show($('bPause'), false); show($('pad'), false); $('caption').classList.remove('on'); $('guide').classList.remove('on'); guideShown = '';
       window.SND && window.SND.music('result'); SND(r.newBest ? 'best' : 'result');
+      if (r.clear) r.rank = { ...r.rank, name: '眠らない塔の主', line: '登りきった。今日は、ゆっくり寝よう。' };
       drawCard(r);
       $('msg').textContent = '';
       // 次の称号まで、あといくつか（目標を目の前に置く）
@@ -158,7 +190,7 @@
     const px = 46, py = 46, pw = W - 92, ph = 660;
     g.save(); round(g, px, py, pw, ph, 30); g.clip();
     try {
-      g.drawImage(G().shot(pw, ph), px, py, pw, ph);
+      g.drawImage(r.clear ? G().shot(pw, ph, { pos: [G().S.x + 0.5, 1.0, 3.1], look: [G().S.x, 1.35, 0], fov: 44 }) : G().shot(pw, ph), px, py, pw, ph);
     } catch (e) { g.fillStyle = '#1d2540'; g.fillRect(px, py, pw, ph); }
     const sh2 = g.createLinearGradient(0, py + ph - 240, 0, py + ph); sh2.addColorStop(0, 'rgba(8,10,22,0)'); sh2.addColorStop(1, 'rgba(8,10,22,0.85)');
     g.fillStyle = sh2; g.fillRect(px, py + ph - 240, pw, 240);
@@ -168,18 +200,18 @@
     // ひと言（写真の下のはし）
     g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillStyle = '#fff7e6';
     g.shadowColor = 'rgba(0,0,0,0.8)'; g.shadowBlur = 12;
-    fitText(g, '「' + r.line.t + '」', px + 34, py + ph - 62, pw - 68, 44, MIN, 600);
-    g.fillStyle = 'rgba(255,247,230,0.78)'; fitText(g, '— ' + r.line.src, px + 38, py + ph - 26, pw - 76, 22, MARU, 700);   // 本人の言葉は、出どころを添える
+    if (r.clear) fitText(g, '眠気の大王を、たおした。', px + 34, py + ph - 62, pw - 68, 44, MIN, 600); else fitText(g, '「' + r.line.t + '」', px + 34, py + ph - 62, pw - 68, 44, MIN, 600);
+    g.fillStyle = 'rgba(255,247,230,0.78)'; fitText(g, r.clear ? '眠らない塔のてっぺん' : '— ' + r.line.src, px + 38, py + ph - 26, pw - 76, 22, MARU, 700);   // 本人の言葉は、出どころを添える
     g.shadowBlur = 0;
     // 称号
     g.textAlign = 'center';
-    g.fillStyle = '#bcd0ff'; fitText(g, (r.course === 'rush' ? 'ボス連戦' : (r.course === 'ura' ? '裏の夜・' : '') + r.place) + 'で、' + (((window.ROOMS.find(x => x.id === r.room && x.id !== 'washitsu') || {}).name || '布団').replace(/（.*/, '')) + 'につかまりました', W / 2, 772, r.newBest ? 500 : W - 120, 30, MARU, 700);
+    g.fillStyle = '#bcd0ff'; fitText(g, r.clear ? '眠らない塔を、登りきりました' : (r.course === 'rush' ? '眠らない塔の' + (r.nights + 1) + '階' : (r.course === 'ura' ? '裏の夜・' : '') + r.place) + 'で、' + (((window.ROOMS.find(x => x.id === r.room && x.id !== 'washitsu') || {}).name || '布団').replace(/（.*/, '')) + 'につかまりました', W / 2, 772, r.newBest ? 500 : W - 120, 30, MARU, 700);
     g.fillStyle = '#ffc94a'; fitText(g, r.rank.name, W / 2, 880, W - 120, 104, MIN, 600);
     g.fillStyle = '#fff7e6'; fitText(g, r.rank.line, W / 2, 938, W - 140, 34, MARU, 700);
     // 数字（起きていた時間・点・こえた夜）
     const boxY = 980, boxH = 176;
     g.fillStyle = 'rgba(255,255,255,0.07)'; round(g, 46, boxY, W - 92, boxH, 24); g.fill();
-    const cols = [['起きていた時間', timeText(r.awake), 0.27], ['点', r.score.toLocaleString(), 0.64], [r.course === 'rush' ? 'たおしたボス' : 'こえた夜', r.course === 'rush' ? r.boss + '体' : r.nights + 'つ', 0.88]];
+    const cols = [r.course === 'rush' ? ['かかった時間', clockText(r.towerT), 0.27] : ['起きていた時間', timeText(r.awake), 0.27], ['点', r.score.toLocaleString(), 0.64], [r.course === 'rush' ? 'たおしたボス' : 'こえた夜', r.course === 'rush' ? r.boss + '体' : r.nights + 'つ', 0.88]];
     for (const [label, val, x] of cols) {
       g.fillStyle = '#bcd0ff'; g.font = '700 26px ' + MARU; g.fillText(label, W * x, boxY + 50);
       g.fillStyle = '#fff7e6'; fitText(g, val, W * x, boxY + 132, x < 0.3 ? 400 : x < 0.7 ? 300 : 180, 74, DELA, 400);
@@ -206,7 +238,7 @@
       c.toBlob(b => { cardBlob = b; }, 'image/jpeg', 0.9);
     } catch (e) { }
   }
-  const shareText = () => res ? res.rank.name + '｜起きていた時間 ' + timeText(res.awake) + '｜' + window.GAME_NAME + ' #' + window.GAME_NAME + ' ' + window.SITE_URL : '';
+  const shareText = () => res && res.clear ? '眠らない塔を登りきった｜' + clockText(res.towerT) + '｜' + window.GAME_NAME + ' #' + window.GAME_NAME + ' ' + window.SITE_URL : res ? res.rank.name + '｜起きていた時間 ' + timeText(res.awake) + '｜' + window.GAME_NAME + ' #' + window.GAME_NAME + ' ' + window.SITE_URL : '';
   async function shareFile(text) {
     if (!cardBlob || !navigator.canShare) return false;
     const file = new File([cardBlob], 'hori-dash.jpg', { type: 'image/jpeg' });
@@ -247,11 +279,10 @@
   // ---- 着せかえ・部屋 ----
   const PLAN = ['', 'おやつプラン', 'ごはんプラン', 'ごちそうプラン'];
   const COURSES = [
-    { id: 'omote', name: 'いつもの夜', sub: '8つの夜とボス2体', line: '8つの夜を、順にこえていく', chips: ['場所6つ', 'ボス2体'] },
-    { id: 'ura', name: '裏の夜', sub: '新しい場所とボス', line: 'ここだけの場所を走る、もう1つの夜', chips: ['新しい場所2つ', '新しいボス2体'], m: 2 },
-    { id: 'rush', name: 'ボス連戦', sub: 'ボス4体と続けて戦う', line: '走るのは少しだけ。ボスと戦い続ける', chips: ['ボス4体'], m: 2 },
+    { id: 'omote', name: 'いつもの夜', line: '8つの夜を、順にこえていく', chips: ['場所6つ', 'ボス3体'] },
+    { id: 'ura', name: '裏の夜', line: 'ここだけの場所を走る、もう1つの夜', chips: ['新しい場所2つ', '新しいボス2体'], m: 2 },
   ];
-  const curCourse = () => { const s = G().save; return G().memberLv() >= 2 && (s.course === 'ura' || s.course === 'rush') ? s.course : 'omote'; };
+  const curCourse = () => { const s = G().save; return G().memberLv() >= 2 && s.course === 'ura' ? 'ura' : 'omote'; };
   // 最初の画面の「遊び方」と、その遊び方の自己ベスト
   // お題（1度に1つだけ見せる）
   function misHtml(q) { return '<span class="lv">お題 ' + (q.lv + 1) + '</span><span class="tx">' + esc(q.text) + '</span><span class="pg">' + q.p + '/' + q.n + '</span>'; }
@@ -262,8 +293,9 @@
     $('nowLine').textContent = c.name + (cur === 'omote' && sn > 0 ? '・第' + (sn + 1) + '夜から' : '');
     $('courseMsg').textContent = '';
     $('mission').innerHTML = misHtml(G().misNow());
-    const b = cur === 'ura' ? s.bestUra : cur === 'rush' ? s.bestRush : s.best;
-    $('best').innerHTML = b ? '自己ベスト<b>' + b.toLocaleString() + '</b>点' + (cur === 'omote' ? '（' + s.bestNight + 'つの夜をこえた）' : cur === 'rush' ? '（ボス' + (s.rushTop || 0) + '体）' : '') : '';
+    const b = cur === 'ura' ? s.bestUra : s.best;
+    $('towerSub').textContent = s.towerTime ? '★ ' + clockText(s.towerTime) : s.rushTop ? '最高 ' + s.rushTop + '階' : 'ボス8体';
+    $('best').innerHTML = b ? '自己ベスト<b>' + b.toLocaleString() + '</b>点' + (cur === 'omote' ? '（' + s.bestNight + 'つの夜をこえた）' : '') : '';
     drawFoe();
   }
   // ---- 最初の画面の、相手の切りかえ（左右の矢印で、うしろにいる相手がその場で入れかわる）----
@@ -292,6 +324,17 @@
     if (foeLocked()) { const o = foeOf(foeId); SND('locked'); $('courseMsg').textContent = '「' + split(o)[0] + '」は、' + PLAN[o.m] + 'のおまけです。'; return; }
     UI.startGame();
   }
+  // ---- 眠らない塔の入口: 上の階から順に、待っているボスの絵を並べる ----
+  function openTower() {
+    const s = G().save, lock = G().memberLv() < 2, top = s.rushTop || 0, T = window.TOWER; let h = '<div class="tw">';
+    for (let i = T.length - 1; i >= 0; i--) { const id = T[i].boss, un = i === T.length - 1 && top < i; h += '<div class="fl' + (un ? ' un' : '') + '"><span class="win"><img data-b="' + id + (un ? '|1' : '') + '" alt=""></span><span><span class="no">' + (i + 1) + '階</span><b>' + (un ? '？？？' : esc(window.BOSSES[id].name)) + '</b>' + (i < top ? '<span class="ok">たおした</span>' : '') + '</span></div>'; }
+    $('towerBody').innerHTML = h + '</div>';
+    $('towerRec').innerHTML = s.towerTime ? '登りきった回数<b>' + s.towerN + '</b>　いちばん速い記録<b>' + clockText(s.towerTime) + '</b>' : top ? 'いちばん上まで登れた階<b>' + top + '</b>' : '';
+    $('bTowerGo').textContent = lock ? '★ ごはんプランのおまけ' : '登る'; $('towerMsg').textContent = '';
+    show($('sTower'), true); const b = $('towerBody'); b.scrollTop = b.scrollHeight;
+    const L = [...b.querySelectorAll('img')].reverse(); (function one() { const e = L.shift(); if (!e || $('sTower').classList.contains('hide')) return; const k = e.dataset.b; try { if (!bossPic[k]) bossPic[k] = G().bossShot(k.split('|')[0], 200, 176, k.endsWith('|1')).toDataURL('image/jpeg', 0.85); e.src = bossPic[k]; } catch (x) { } setTimeout(one, 20); })();
+  }
+  const bossPic = {};
   // ---- 主人公（服）・相手（相手の種類と、布団の色・目）・夜（モードと、始める夜）。1つの画面に、1つのことだけ ----
   const IC = { lock: '<svg viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3" fill="none"/></svg>', ok: '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none"/></svg>' };
   const VIEWS = { hero: '主人公', foe: '相手', night: '夜' };
@@ -303,7 +346,7 @@
   // 服のカードの絵。まとめて撮ると止まるので、1枚ずつ
   const wearPic = {}; let wearQ = 0;
   function fillWear() { clearTimeout(wearQ); const im = [...document.querySelectorAll('.wv:not([src])')][0]; if (!im || $('sDress').classList.contains('hide')) return; const id = im.dataset.w; if (!wearPic[id]) { try { wearPic[id] = G().wearShot(id, 200, 224).toDataURL('image/jpeg', 0.82); } catch (e) { return; } } im.src = wearPic[id]; wearQ = setTimeout(fillWear, 30); }
-  const padShow = () => { const on = !G().save.noPad; show($('pad'), on); $('bPad').textContent = on ? '矢印ボタンをかくす' : '矢印ボタンを出す'; };
+  const padShow = () => { const on = !G().save.noPad, S = G().S; show($('pad'), !S.picking && (on || !!S.duel));   /* 連打と空の間は、かくしていても出す */ $('bPad').textContent = on ? '矢印ボタンをかくす' : '矢印ボタンを出す'; };
   const isFuton = id => !(G().MON && G().MON[id]);
   // 相手の絵（その場で撮って、とっておく。布団は、色と目を変えたら撮り直す）
   function thumbOf(id) {
@@ -343,7 +386,7 @@
       const cur = curCourse();
       h += head('モード', '');
       for (const c of COURSES) {
-        const lock = (c.m || 0) > lv, best = c.id === 'ura' ? s.bestUra : c.id === 'rush' ? s.bestRush : s.best;
+        const lock = (c.m || 0) > lv, best = c.id === 'ura' ? s.bestUra : s.best;
         h += '<button class="mode' + (c.id === cur ? ' on' : '') + (lock ? ' lock' : '') + '" data-key="course" data-id="' + c.id + '"' + (lock ? lockAttr(c, lv) : '') + '><b>' + esc(c.name) + '</b><span class="ds">' + esc(c.line) + '</span><span class="chips">' + c.chips.map(x => '<i>' + x + '</i>').join('') + '</span>'
           + '<span class="rt">' + (lock ? IC.lock + '★ ' + PLAN[c.m] : best ? 'ベスト<em>' + best.toLocaleString() + '</em>点' : '') + '</span><i class="bd">' + IC.ok + '</i></button>';
       }
@@ -376,16 +419,20 @@
     // 最初の画面は、どこを押しても始まる（ボタンとリンクは別）
     const startTap = e => { if ($('sTitle').classList.contains('hide') || e.target.closest('.ui')) return; e.preventDefault(); tryStart(); };
     $('sTitle').addEventListener('click', startTap);
-    addEventListener('keydown', e => { if ((e.code === 'Space' || e.code === 'Enter') && !$('sTitle').classList.contains('hide') && !(e.target.closest && e.target.closest('input,button,a')) && $('sBook').classList.contains('hide') && $('sDress').classList.contains('hide')) tryStart(); else if ((e.code === 'ArrowLeft' || e.code === 'ArrowRight') && !$('sTitle').classList.contains('hide') && $('sBook').classList.contains('hide') && $('sDress').classList.contains('hide')) { SND('click'); stepFoe(e.code === 'ArrowLeft' ? -1 : 1); } else if (e.code === 'Escape') { if (!$('sBook').classList.contains('hide') || !$('sDress').classList.contains('hide')) { const wasDress = !$('sDress').classList.contains('hide'); show($('sBook'), false); show($('sDress'), false); if (wasDress) closeDress(); } else UI.pause($('sPause').classList.contains('hide')); } });
-    for (const b of document.querySelectorAll('#pad button')) {   // 押した瞬間に動く（はなすのを待たない）
-      b.addEventListener('pointerdown', e => { e.preventDefault(); G().steer(+b.dataset.d); b.classList.add('on'); }); for (const t of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(t, () => b.classList.remove('on')); b.addEventListener('contextmenu', e => e.preventDefault());
+    addEventListener('keydown', e => { if ((e.code === 'Space' || e.code === 'Enter') && !$('sTitle').classList.contains('hide') && !(e.target.closest && e.target.closest('input,button,a')) && $('sBook').classList.contains('hide') && $('sDress').classList.contains('hide') && $('sTower').classList.contains('hide')) tryStart(); else if ((e.code === 'ArrowLeft' || e.code === 'ArrowRight') && !$('sTitle').classList.contains('hide') && $('sBook').classList.contains('hide') && $('sDress').classList.contains('hide') && $('sTower').classList.contains('hide')) { SND('click'); stepFoe(e.code === 'ArrowLeft' ? -1 : 1); } else if (e.code === 'Escape') { if (!$('sBook').classList.contains('hide') || !$('sDress').classList.contains('hide')) { const wasDress = !$('sDress').classList.contains('hide'); show($('sBook'), false); show($('sDress'), false); if (wasDress) closeDress(); } else UI.pause($('sPause').classList.contains('hide')); } });
+    for (const b of document.querySelectorAll('#pad button')) {   // 押した瞬間に動く（はなすのを待たない）。手すりの間は、押している長さもきく
+      const d = +b.dataset.d, v = +b.dataset.v;
+      b.addEventListener('pointerdown', e => { e.preventDefault(); if (v) G().lift(v); else { G().steer(d); G().hold(d, true); } b.classList.add('on'); }); for (const t of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(t, () => { if (d) G().hold(d, false); b.classList.remove('on'); }); b.addEventListener('contextmenu', e => e.preventDefault());
     }
     $('bPad').onclick = () => { SND('click'); G().save.noPad = !G().save.noPad; G().keep && G().keep(); padShow(); };
     $('bPause').onclick = () => { SND('click'); UI.pause(true); };
     $('bResume').onclick = () => { SND('click'); UI.pause(false); };
     $('bQuit').onclick = () => { SND('click'); UI.toTitle(); };
     $('bSound').onclick = () => { const on = !(window.SND && window.SND.on); window.SND && window.SND.set(on); $('bSound').classList.toggle('off', !on); SND('click'); };
-    $('bAgain').onclick = () => { if (performance.now() - resultAt < 350) return; UI.startGame(); };
+    $('bAgain').onclick = () => { if (performance.now() - resultAt < 350) return; UI.startGame(lastTower); };
+    $('bTower').onclick = () => { SND('click'); openTower(); };
+    $('bTowerGo').onclick = () => { if (G().memberLv() < 2) { SND('locked'); $('towerMsg').textContent = 'ごはんプラン（月1,100円）で登れます。'; return; } UI.startGame(true); };
+    $('pickList').onclick = e => { const b = e.target.closest('.pw'); if (!b || performance.now() - pickAt < 450) return; SND('rare'); show($('sPick'), false); padShow(); show($('bPause'), true); G().choosePower(+b.dataset.i); };
     $('bHome').onclick = () => { SND('click'); UI.toTitle(); };
     $('bBook').onclick = () => { SND('click'); tab = 'items'; drawBook(); show($('sBook'), true); };
     $('dressTabs').onclick = e => { const t = e.target.closest('button'); if (t) { SND('click'); openDress(t.dataset.tab); } };

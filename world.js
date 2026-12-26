@@ -577,6 +577,49 @@ export function makeWorld(renderer, signs) {
     return k.build();
   }
 
+  // ---------------------------------------------------------------- 眠らない塔（石の回廊。大きな窓の外は、夜空と雲）
+  M.tstone = pbr('rock', 1.4, 1.4, { color: 0x8c86a4, roughness: 0.95 }); M.tdark = pbr('rock', 1.2, 1.2, { color: 0x4a4660, roughness: 1 }); M.tfloor = pbr('pave', 2.2, 2.2, { color: 0xa39ac0, roughness: 0.5, normalScale: new THREE.Vector2(1.4, 1.4) });
+  M.brass = std({ color: 0xd8a040, roughness: 0.28, metalness: 0.9, emissive: 0x2a1600 }); M.carpet = std({ color: 0x7a1430, roughness: 1, emissive: 0x2a0410 }); M.flame = glow(0xffb050, 1.1); M.dialHand = std({ color: 0x120e18, roughness: 0.4 });
+  { const [c, g] = canvas(256, 256); g.fillStyle = '#fff4d4'; g.beginPath(); g.arc(128, 128, 127, 0, TAU); g.fill(); g.strokeStyle = '#6a4a1a'; g.lineWidth = 8; g.beginPath(); g.arc(128, 128, 120, 0, TAU); g.stroke(); g.fillStyle = '#2a1c10'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '700 30px Georgia, serif'; ['XII', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'].forEach((w, i) => { const a = i / 12 * TAU; g.fillText(w, 128 + Math.sin(a) * 94, 128 - Math.cos(a) * 94); }); M.dial = new THREE.MeshBasicMaterial({ map: tex(c), color: 0xf0d8a8 }); M.dial.userData.glow = true; }
+  { const [c, g] = canvas(128, 256); g.fillStyle = '#0d0b1a'; g.fillRect(0, 0, 128, 256); const col = ['#3a6ad8', '#7a4ae0', '#d85a9a', '#e8b040', '#3ab0a0']; const r = rng(77); g.save(); g.beginPath(); g.moveTo(6, 256); g.lineTo(6, 64); g.arc(64, 64, 58, Math.PI, 0); g.lineTo(122, 256); g.closePath(); g.clip(); for (let y = 0; y < 9; y++) for (let x = 0; x < 5; x++) { g.fillStyle = col[r() * 5 | 0]; g.globalAlpha = 0.55 + r() * 0.45; g.beginPath(); g.moveTo(x * 26 + 2, y * 30 + 15); g.lineTo(x * 26 + 13, y * 30); g.lineTo(x * 26 + 24, y * 30 + 15); g.lineTo(x * 26 + 13, y * 30 + 30); g.fill(); } g.globalAlpha = 1; g.fillStyle = '#ffe9a8'; g.beginPath(); g.arc(64, 74, 30, 0, TAU); g.fill(); g.fillStyle = '#3a2a7a'; g.beginPath(); g.arc(76, 68, 25, 0, TAU); g.fill(); g.restore(); const t = tex(c); M.stained = new THREE.MeshBasicMaterial({ map: t }); M.stained.userData.glow = true; }
+  const gearGeo = (r, d) => { const sh = new THREE.Shape(), n = 16; for (let i = 0; i < n * 4; i++) { const a = i / (n * 4) * TAU, q = i % 4 < 2 ? r : r * 0.86; sh[i ? 'lineTo' : 'moveTo'](Math.cos(a) * q, Math.sin(a) * q); } sh.closePath(); for (let i = 0; i < 5; i++) { const a = i / 5 * TAU, h = new THREE.Path(); h.absarc(Math.cos(a) * r * 0.5, Math.sin(a) * r * 0.5, r * 0.19, 0, TAU, true); sh.holes.push(h); } return new THREE.ExtrudeGeometry(sh, { depth: d, bevelEnabled: true, bevelSize: 0.03, bevelThickness: 0.03, bevelSegments: 1, curveSegments: 8 }); };
+  const archRing = (r, t, d) => { const sh = new THREE.Shape(); sh.absarc(0, 0, r + t, 0, Math.PI, false); sh.lineTo(-r, 0); sh.absarc(0, 0, r, Math.PI, 0, true); sh.closePath(); return new THREE.ExtrudeGeometry(sh, { depth: d, bevelEnabled: false, curveSegments: 22 }); };
+  function tou(v) {
+    const k = new Kit(), r = rng(1200 + v), L = CHUNK, H = 6.4, zc = -L / 2, X = HALF + 0.25;
+    k.floor(HALF * 2 + 0.6, L, M.tfloor, 0, 0, zc, 2.4, 2.4); k.floor(1.15, L, M.carpet, 0, 0.008, zc); for (const sx of [-1, 1]) k.box(0.05, 0.02, L, M.brass, sx * 0.62, 0.012, zc);
+    for (const z of [0, -8]) {   // 太い柱と、天井のアーチ
+      for (const sx of [-1, 1]) { k.box(0.9, 0.5, 0.9, M.tdark, sx * (X + 0.25), 0.25, z); k.cyl(0.3, 0.34, 4.0, M.tstone, sx * (X + 0.25), 2.4, z, 14); k.box(0.95, 0.4, 0.95, M.tdark, sx * (X + 0.25), 4.5, z); k.box(0.12, 0.4, 0.12, M.brass, sx * (X - 0.25), 3.1, z); k.cyl(0.16, 0.08, 0.16, M.brass, sx * (X - 0.4), 3.35, z, 10); k.ball(0.13, M.flame, sx * (X - 0.4), 3.55, z, 1, 1.7, 1); }
+      k.push(archRing(X + 0.05, 0.42, 0.7), M.tstone, 0, 3.6 + 0.9, z - 0.35); k.lamp(z ? -2 : 2, 3.5, z, 0xffa858, 1.0); k.pool(4.6, M.poolWarm, z ? -2.4 : 2.4, 0.014, z);
+    }
+    for (const sx of [-1, 1]) for (let q = 0; q < 2; q++) {   // かべ: 窓・ステンドグラス・大時計・歯車
+      const z0 = -4 - q * 8, x = sx * (X + 0.3), ry = -sx * Math.PI / 2, kind = (v * 2 + q + (sx > 0 ? 1 : 0)) % 4;
+      if (kind === 0) {   // 外が見える、大きなアーチ窓
+        for (const dz of [-1.75, 1.75]) k.push(archRing(1.3, 0.3, 0.5), M.tstone, x - 0.25, 2.8, z0 + dz, 0, Math.PI / 2); for (const dz of [-3.3, 0, 3.3]) k.box(0.5, 2.8, 0.42, M.tstone, x, 1.4, z0 + dz, 1.4); k.box(0.7, 0.8, 7, M.tdark, x, 0.4, z0, 1.4); k.box(0.76, 0.14, 7, M.tstone, x, 0.86, z0, 1.4); k.box(0.5, 2.0, 7, M.tdark, x, 5.6, z0, 1.4); for (const dz of [-1.75, 1.75]) for (const e of [-0.45, 0.45]) k.cyl(0.03, 0.03, 3.3, M.brass, x, 2.4, z0 + dz + e, 6);
+        k.pool(5, M.poolBlue, sx * (HALF - 1.2), 0.013, z0, 1.6);
+        for (let i = 0; i < 5; i++) { const s = 4 + r() * 7; k.ball(s, M.cloud, sx * (18 + r() * 50), -9 + r() * 8, -r() * L, 1.7, 0.45, 1.3); }
+      } else {
+        k.wall(7.2, H, M.tdark, x, H / 2, z0, ry, 3.6, 3.2); k.box(0.2, 0.3, 7.2, M.brass, x - sx * 0.08, 0.95, z0); k.box(0.16, 0.9, 7.2, M.tstone, x - sx * 0.06, 0.45, z0, 1.4);
+        if (kind === 1) for (const dz of [-2.1, 0, 2.1]) { k.wall(1.25, 2.9, M.stained, x - sx * 0.06, 2.75, z0 + dz, ry); for (const e of [-0.68, 0.68]) k.box(0.18, 3.0, 0.1, M.tstone, x - sx * 0.06, 2.75, z0 + dz + e); k.pool(2.2, M.poolCool, sx * (HALF - 0.7), 0.012, z0 + dz); }
+        else if (kind === 2) { const g = new THREE.CircleGeometry(1.7, 40); k.push(g, M.dial, x - sx * 0.12, 3.1, z0, 0, ry); k.push(new THREE.TorusGeometry(1.75, 0.15, 10, 44), M.brass, x - sx * 0.12, 3.1, z0, 0, ry); k.box(0.06, 1.2, 0.12, M.dialHand, x - sx * 0.2, 3.65, z0 + 0.2, 0, sx * 0.35); k.box(0.06, 0.85, 0.16, M.dialHand, x - sx * 0.2, 3.0, z0 - 0.36, 0, 1.9); k.push(new THREE.SphereGeometry(0.14, 10, 8), M.brass, x - sx * 0.2, 3.1, z0); }
+        else { k.push(gearGeo(1.45, 0.16), M.brass, x - sx * 0.1, 3.3, z0 + 1.2, 0, ry); k.push(gearGeo(0.92, 0.16), M.tstone, x - sx * 0.14, 2.2, z0 - 0.86, 0, ry, 0.2); k.push(gearGeo(0.6, 0.16), M.brass, x - sx * 0.1, 4.55, z0 - 0.62, 0, ry); }
+      }
+    }
+    k.floor(HALF * 2 + 7, L, M.tdark, 0, H - 0.1, zc, 3, 3); k.parts.get(M.tdark).at(-1).rotateX(Math.PI).translate(0, 2 * (H - 0.1), 2 * zc);
+    if (v % 2) { k.cyl(0.02, 0.02, 1.5, M.brass, 0, 5.9, zc, 5); k.push(new THREE.TorusGeometry(0.8, 0.05, 6, 24), M.brass, 0, 5.1, zc, Math.PI / 2); for (let i = 0; i < 8; i++) k.ball(0.09, M.flame, Math.cos(i / 8 * TAU) * 0.8, 5.24, zc + Math.sin(i / 8 * TAU) * 0.8, 1, 1.6, 1); k.lamp(0, 4.8, zc, 0xffc080, 0.9); }
+    return k.build();
+  }
+  // てっぺん: 屋根のない、空の回廊。まわりは雲の海
+  function choujou(v) {
+    const k = new Kit(), r = rng(1300 + v), L = CHUNK, zc = -L / 2, X = HALF + 0.35;
+    k.floor(HALF * 2 + 0.9, L, M.tfloor, 0, 0, zc, 2.4, 2.4); k.floor(1.4, L, M.carpet, 0, 0.008, zc); for (const sx of [-1, 1]) { k.box(0.06, 0.02, L, M.brass, sx * 0.76, 0.012, zc); k.box(0.7, 0.8, L, M.tstone, sx * X, 0.3, zc, 1.4); k.box(0.7, 7, L, M.tdark, sx * X, -3.5, zc, 1.4); for (let i = 0; i < 8; i++) k.box(0.74, 0.55, 1.0, M.tstone, sx * X, 0.95, -i * 2 - 1, 1.4); }
+    for (const z of [-4, -12]) for (const sx of [-1, 1]) { k.cyl(0.26, 0.34, 3.6, M.tstone, sx * (X + 0.1), 2.2, z, 12); k.cyl(0.42, 0.24, 0.3, M.brass, sx * (X + 0.1), 4.1, z, 14); k.ball(0.32, M.flame, sx * (X + 0.1), 4.5, z, 1, 1.6, 1); k.lamp(sx * (X - 0.4), 4.0, z, 0xffa050, 1.1); k.pool(4.4, M.poolWarm, sx * 2.3, 0.013, z); }
+    for (let i = 0; i < 18; i++) { const sx = i % 2 ? 1 : -1, s = 4 + r() * 8; k.ball(s, M.cloud, sx * (13 + r() * 80), -9 - r() * 6, -r() * L, 1.8, 0.45, 1.3); }
+    for (let i = 0; i < 22; i++) { const s = 0.12 + r() * 0.24; k.box(s, s, s, M.star, (r() > 0.5 ? 1 : -1) * (HALF + 5 + r() * 40), 4 + r() * 24, -r() * L, 0.8, 0.8, 0.8); }
+    if (v === 0) { k.push(gearGeo(5.2, 0.5), M.brass, -(HALF + 13), 2.5, -8, 0, 0.7); k.push(gearGeo(3.4, 0.5), M.tstone, HALF + 11, 1.2, -11, 0, -0.6); }
+    else { const g = new THREE.CircleGeometry(5, 48); k.push(g, M.dial, HALF + 13, 4, -9, 0, -0.75); k.push(new THREE.TorusGeometry(5.1, 0.4, 10, 48), M.brass, HALF + 13, 4, -9, 0, -0.75); }
+    return k.build();
+  }
+
   // ---------------------------------------------------------------- 空・月・雲
   const sky = new THREE.Mesh(new THREE.SphereGeometry(380, 32, 16), new THREE.MeshBasicMaterial({ side: THREE.BackSide, fog: false, depthWrite: false }));
   sky.renderOrder = -10;
@@ -601,6 +644,9 @@ export function makeWorld(renderer, signs) {
     // ここから下は、ごはんプランの場所（裏の夜）
     { id: 'koubou', name: 'ギター工房', indoor: true, m: 2, make: koubou, variants: 3, fog: [0x130b06, 0.03], hemi: [0xd9a56a, 0x1a100a, 0.5], moon: [0xffd0a0, 0.9], sky: 'night', moonAt: [70, 60, -260, 70], exp: 1.0, floor: 'wood' },
     { id: 'yume', name: '雲の上', m: 2, make: yume, variants: 2, fog: [0x15103e, 0.012], hemi: [0x8f88ee, 0x2a2258, 0.5], moon: [0xe0d8ff, 1.5], sky: 'dream', moonAt: [-95, 110, -330, 120], exp: 0.95, floor: 'wood' },
+    // 眠らない塔
+    { id: 'tou', name: '眠らない塔', indoor: true, m: 2, make: tou, variants: 4, fog: [0x0c0a20, 0.022], hemi: [0x8f88d8, 0x1c1424, 0.62], moon: [0xc8c0ff, 1.4], sky: 'dream', moonAt: [80, 60, -260, 80], exp: 1.05, floor: 'stone' },
+    { id: 'choujou', name: '塔のてっぺん', m: 2, make: choujou, variants: 2, fog: [0x1a1244, 0.0085], hemi: [0xa098f0, 0x2a2250, 0.7], moon: [0xe8e0ff, 2.2], sky: 'dream', moonAt: [0, 60, -330, 200], exp: 1.05, floor: 'stone' },
   ];
   // 区間の見本を先に全部作る
   for (const b of BIOMES) b.proto = Array.from({ length: b.variants }, (_, v) => b.make(v));

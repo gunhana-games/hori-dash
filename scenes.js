@@ -47,6 +47,9 @@ window.CFG = {
   rowTimeStep: 0.065, // 夜が1つ進むたびに、つまる分
   rowTimeMin: 0.7,    // 間かくの下限
   trail: 0.5,        // コーヒーの列が出る割合
+  trailMax: 3,       // コーヒーの列が来ない時間の上限（秒）
+  dryCreep: 0.45,    // コーヒーが trailMax 秒より長く出てこない間の、布団の近づき方（ふだんの何倍か）
+  trailK: 1.75,      // コーヒーの列で取り返せる長さ（その間に布団がつめる長さの、何倍か。1.75 なら、全部取れば 10m 以上はなれていられる）
   special: 0.26,      // 特別な物が出る割合
   bad: 0.1,          // 取ってはいけない物が出る割合（2番目の夜から）
   cornerFirst: 60, cornerEvery: 170,   // 曲がり角: 最初の角までの長さと、角から角までの長さ（m）
@@ -86,36 +89,36 @@ window.CFG = {
   powerTime: 5,       // トロフィーを拾った後、ぶつかっても平気な秒数
 
   // ---- 夜（章）----
-  rushLen: 4.5,       // ボス連戦で、ボスが出るまでに走る長さ（秒）
+  rushLen: 4.5,       // 眠らない塔で、ボスが出るまでに走る長さ（秒）
   bossDist: 4,        // ボスは、物が落ちる場所より、これだけ先を走る（メートル）
   bossSize: 1.3,      // ボスの大きさ
   bossFly: 0.55,      // ボスの落とした物が、地面に着くまで（秒）
-  bossLead: 1.05,      // 物が落ちる場所は、この秒数ぶん先
-  bossEvery: 1.5,     // 次の波までの間（秒）
+  bossLead: 1.05,     // 物が落ちる場所は、この秒数ぶん先
   bossRoll: 5,        // 転がってくる物の速さ
+  bossSafe: 5,        // ボスの間、時間だけで布団がつめてくるのは、この近さまで（メートル）
   bossCreep: 0.6,     // ボスの間の、布団の近づき方（ふだんの何倍か）
-  bossHitPt: 800,     // 投げ返して当てた時の点（× その夜の倍率）
+  bossHitPt: 800,     // 当てた時の点（× その夜の倍率）
   bossPt: 4000,       // ボスをたおした時の点（× その夜の倍率）
-  bossHitPush: 1.5,   // 当てた時に、布団が遠のく長さ
+  bossHitPush: 3,     // 当てた時に、布団が遠のく長さ
   bossPush: 5,        // たおした時に、布団が遠のく長さ
   nightLen: 24,       // 一晩の長さ（秒）。画面の時計では 22時 → 6時
-  dawnLen: 3.0,       // 夜明けの場面（秒）
+  dawnLen: 4.2,       // 夜明けの場面（秒）
   hourPerSec: 1 / 3,  // 1秒 = 画面の時計の何時間か（24秒で8時間）
 
   // ---- 手応え ----
   stopCatch: 0.03, stopDeep: 0.07, stopHit: 0.1,
 };
 
-// 夜ごとの設定。biome = 走る場所（0 屋敷の廊下 / 1 夜の商店街 / 2 鳥居の参道 / 3 屋根の上 / 4 夜の駅のホーム / 5 海ぞいの桟橋 / 6 ギター工房 / 7 雲の上）、boss = その夜の終わりに出るボス、mul = 点の倍率
+// 夜ごとの設定。biome = 走る場所（0 屋敷の廊下 / 1 夜の商店街 / 2 鳥居の参道 / 3 屋根の上 / 4 夜の駅のホーム / 5 海ぞいの桟橋 / 6 ギター工房 / 7 雲の上）、boss = その夜の終わりに出るボス、boss1 = おやつプランから出るボス、mul = 点の倍率
 // want = その夜に多く出る物、fog・sky = 2周目の色ちがい
 window.NIGHTS = [
   { key: "amagasaki", name: "尼崎の夜", sleep: "8時間", biome: 0, mul: 1, want: ["book"] },
   { key: "ongaku", name: "音楽の夜", sleep: "7時間", biome: 1, mul: 1.5, want: ["mic"] },
   { key: "abura", name: "油絵の夜", sleep: "6時間", biome: 2, mul: 2, want: ["palette"] },
   { key: "koubou", name: "ギター工房の夜", sleep: "4時間半", biome: 3, mul: 3, want: ["guitar"], boss: "makura" },
-  { key: "plant", name: "プラント設計の夜", sleep: "3時間", biome: 4, mul: 4, want: ["blueprint"] },
-  { key: "nature", name: "25歳の夜", sleep: "45分", biome: 5, mul: 6, want: ["note", "dumbbell"] },
-  { key: "ima", name: "30分の夜", sleep: "30分", biome: 0, mul: 8, want: ["book", "note"], fog: 0x140a1a, sky: "deep" },
+  { key: "plant", name: "プラント設計の夜", sleep: "3時間", biome: 4, mul: 4, want: ["blueprint"], boss1: "orgel" },
+  { key: "nature", name: "25歳の夜", sleep: "45分", biome: 5, mul: 6, want: ["note", "dumbbell"], boss: "kuma" },
+  { key: "ima", name: "30分の夜", sleep: "30分", biome: 0, mul: 8, want: ["book", "note"], fog: 0x140a1a, sky: "deep", boss1: "baku" },
   // ここから先は「配信の夜」。場所は順に変わり、数字は一晩ごとに増える
   { key: "haishin", name: "配信の夜", sleep: "30分", biome: 1, mul: 10, want: ["camera"], fog: 0x1a0f2c, sky: "deep", boss: "hitsuji" },
 ];
@@ -126,7 +129,7 @@ window.NIGHTS_URA = [
   { key: "u3", name: "終電の夜", sleep: "90分", biome: 4, mul: 5, want: ["blueprint"] },
   { key: "u4", name: "こたつの夜", sleep: "45分", biome: 6, mul: 6, want: ["mic"], boss: "kotatsu" },
   { key: "u5", name: "夜の海の夜", sleep: "30分", biome: 5, mul: 8, want: ["note"] },
-  { key: "u6", name: "夢のつづきの夜", sleep: "30分", biome: 7, mul: 10, want: ["camera"], boss: "makura" },
+  { key: "u6", name: "夢のつづきの夜", sleep: "30分", biome: 7, mul: 10, want: ["camera"], boss: "baku" },
 ];
 
 // 商店街の、のれんと看板の字（どれも、この人の小ネタにちなんだ店）
@@ -157,10 +160,12 @@ window.ITEMS = {
   gyudon: { name: "深夜0時の牛丼", pt: 500, w: 0, from: 0, rare: true,
     note: ["深夜0時に、牛丼屋で食事。", "食事は、週に3食ほどだそうです。", "だから牛丼は、3杯までです。"] },
   alarm: { name: "目覚まし時計", pt: 80, w: 0, from: 2, rare: true,
-    note: ["鳴っている間、布団は動けません。", "もとは1日8時間、寝ていました。", "10分ごとに鳴らし、姿勢を直す。"] },
+    note: ["ロケットが鳴ると、布団は動けません。", "もとは1日8時間、寝ていました。", "10分ごとに鳴らし、姿勢を直す。"] },
   // ---- 乗り物（乗っている間は速く走り、物をはね飛ばし、布団が遠のく）----
   jitensha: { name: "自転車", pt: 200, push: 0.8, w: 1.6, from: 1, fx: "ride",
     note: ["乗っている間は、何でもはね飛ばす。", "布団も、ぐんぐん遠のきます。"] },
+  rocket: { name: "目覚ましロケット", pt: 220, push: 0.8, w: 0, from: 1, fx: "ride",
+    note: ["目覚ましを背負って、雲の上へ。", "布団は、下で見上げるだけです。"] },
   // ---- 取ってはいけない物（bad）。本人が「眠くなるもと」に挙げている物 ----
   massage: { name: "マッサージ機", pt: 0, w: 3, from: 1, bad: "drowsy",
     note: ["安心すると、眠気が来るそうです。", "配信の2日目には、ヘッドスパも。", "取ると、まぶたが重くなります。"] },
@@ -220,8 +225,10 @@ window.LINES = {
   zoneIn: ["座布団すべり！"],
   zoneAll: ["ぜんぶ取った！"],
   bikeIn: ["自転車だ！"],
-  boardIn: ["スケボーだ！"],
-  boardAll: ["ぜんぶ取った！"],
+  boardIn: ["手すりすべり！"],
+  boardAll: ["すべりきった！"],
+  rocketIn: ["目覚ましロケット！"],
+  rocketAll: ["ぜんぶくぐった！"],
   bikeAll: ["ぜんぶ飛ばした！"],
   slide: ["くぐった！"],
   deep: ["すぐうしろ！", "背中に布団！", "引力の中！"],
@@ -250,15 +257,42 @@ window.GUIDE = [
   ["coffee", "コーヒーを拾うと、布団が遠のく", "コーヒーを拾うと、布団が遠のく"],
 ];
 // その場面に初めて出会った時だけ出す、ひと言
-// ボス。hp = 体力、big = よける物、low = とびこえる物、color = 光る玉の色、sky = 空から落とす、m: 2 = ごはんプラン
+// ボス。hp = 体力、color = 飛びちる光の色、moves = 戦い方（boss.js の技の名前）、hop = はねる高さ、size = 大きさ、sky = 空にいる、m = 月額メンバーの段
 window.BOSSES = {
-  makura: { name: "大まくら", hp: 3, big: "bmakura", low: "makura", color: 0xfff0b0 },
-  hitsuji: { name: "ひつじの王", hp: 4, big: "sheep", low: "kedama", color: 0xffd45a },
-  kotatsu: { name: "こたつ大将", hp: 4, big: "bmikan", low: "mikan", color: 0xffa030, m: 2 },
-  tsuki: { name: "ねむりの月", hp: 5, big: "bstar", low: "kumo", color: 0xbfd0ff, sky: 1, m: 2 },
+  makura: { name: "大まくら", hp: 3, color: 0xfff0b0, moves: ["mash"] },
+  kuma: { name: "いびきグマ", hp: 3, color: 0xbfe8ff, moves: ["gust"], hop: 0.06 },
+  hitsuji: { name: "ひつじの王", hp: 3, color: 0xffd45a, moves: ["charge"] },
+  orgel: { name: "子守唄オルゴール", hp: 3, color: 0xffb0d0, moves: ["notes"], hop: 0.1, m: 1 },
+  baku: { name: "夢くいバク", hp: 3, color: 0xc8a0ff, moves: ["shuffle"], hop: 0.2, m: 1 },
+  kotatsu: { name: "こたつ大将", hp: 3, color: 0xffa030, moves: ["rope"], hop: 0.12, m: 2 },
+  tsuki: { name: "ねむりの月", hp: 3, color: 0xbfd0ff, moves: ["shoot"], sky: 1, m: 2 },
+  king: { name: "眠気の大王", hp: 6, color: 0xffd45a, moves: ["mash", "gust", "charge", "notes", "shuffle", "rope", "shoot"], king: 1, hop: 0.05, size: 1.05, m: 2 },
 };
+// 眠らない塔（ごはんプラン）。下の階から順に。biome 8 = 塔の中、9 = てっぺん。fog・sky = 階ごとの色
+window.TOWER = [
+  { boss: "makura", biome: 8, fog: 0x0c0a20 }, { boss: "kuma", biome: 8, fog: 0x07182a, sky: "sea" }, { boss: "hitsuji", biome: 8, fog: 0x07201c, sky: "teal" }, { boss: "orgel", biome: 8, fog: 0x240c22 },
+  { boss: "baku", biome: 8, fog: 0x1a0c34 }, { boss: "kotatsu", biome: 8, fog: 0x281206, sky: "deep" }, { boss: "tsuki", biome: 9, fog: 0x101a48, sky: "sea" }, { boss: "king", biome: 9, fog: 0x1a1244 },
+];
+// 塔で1階ごとに選ぶ力。icon = 拾い物の絵、again = 何度でも選べる
+window.POWERS = [
+  { id: "mash", name: "カフェインの指", text: "連打と光の玉が1.5倍", icon: "coffee" },
+  { id: "guard", name: "きたえた体", text: "くらっても4割かるい", icon: "dumbbell" },
+  { id: "slow", name: "眠気の研究", text: "布団が近づくのが3割おそい", icon: "note" },
+  { id: "bomb", name: "目覚ましの先制", text: "ボスの体力が1つへって始まる", icon: "alarm" },
+  { id: "safe", name: "1回ぶんの木くず", text: "くらった後の無敵が長い", icon: "guitar" },
+  { id: "score", name: "配信中", text: "点が1.5倍", icon: "camera" },
+  { id: "life", name: "45分の砂時計", text: "助かる回数が1つふえる", icon: "hourglass", again: 1 },
+  { id: "full", name: "深夜0時の牛丼", text: "布団をいちばん遠くへ", icon: "gyudon", again: 1 },
+];
 window.HINTS = {
-  boss: "赤い輪はよける。光る玉は取る",
+  b_mash: "近づいたら、左右をかわるがわる連打",
+  b_gust: "石の柱のうしろで、いびきをしのぐ",
+  b_charge: "かべの前まで引きつけて、よける",
+  b_notes: "光った順番に、同じ道をふむ",
+  b_shuffle: "本物を目で追って、同じ道へ",
+  b_rope: "なわが足もとに来たら、とぶ",
+  b_shoot: "上下左右に飛んで、星をよける",
+  b_lids: "左右の連打で、まぶたを開ける",
   hit: "ぶつかると、布団が一気に近づく",
   don: "大盛りごはんが飛んでくる。取らない",
   chair: "赤く光った道から、はなれる",
@@ -277,7 +311,8 @@ window.HINTS = {
   fork: "分かれ道。いる道の側へ曲がる",
   zone: "座布団すべり。コーヒーを全部取ろう",
   zoneBike: "かべも走れる。ぶつかって飛ばそう",
-  zoneBoard: "タップで、技をきめよう",
+  zoneBoard: "たおれる方と、反対がわを押す",
+  zoneRocket: "上下左右に飛んで、輪をくぐる",
   lane1: "一本道。とぶ・くぐるで通る",
   split: "まんなかは、かべ。左か右へ",
   bridge: "橋をわたる。こい色の板はくずれる",

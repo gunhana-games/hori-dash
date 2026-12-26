@@ -293,7 +293,7 @@ export function makeWorld(renderer, signs) {
   const bld = [1, 2, 3].map(i => { const [t, e] = windowsTex(60 + i, 0.2 + i * 0.1); return std({ map: t, emissiveMap: e, emissive: 0xffffff, emissiveIntensity: 1.6, roughness: 0.8 }); });
   const NOREN = ['#7a1f1a', '#1f3a6a', '#3a2a5a', '#1f4a3a', '#6a4a1a'];
   const shops = signs.map((w, i) => std({ map: shopTex(w, NOREN[i % NOREN.length], 100 + i), emissiveMap: null, roughness: 0.8 }));
-  shops.forEach(m => { m.emissiveMap = m.map; m.emissive = new THREE.Color(0xffffff); m.emissiveIntensity = 1.15; });
+  shops.forEach(m => { m.emissiveMap = m.map; m.emissive = new THREE.Color(0xffffff); m.emissiveIntensity = 0.62; });
   const archSign = new THREE.MeshBasicMaterial({ map: archTex(window.STREET || '') }); archSign.userData.glow = true;
   const sideSigns = signs.map((w, i) => { const t = signTex(w, i % 2 ? '#f6e9c8' : '#a8241c', i % 2 ? '#a8241c' : '#fff3d0'); const m = new THREE.MeshBasicMaterial({ map: t }); m.userData.glow = true; return m; });
 
@@ -351,7 +351,7 @@ export function makeWorld(renderer, signs) {
         if (open) {
           k.wall(3.5, 2.7, shops[si], x - sx * 1.52, 1.4, z, ry);
           k.box(1.3, 0.1, 3.8, [M.shu, M.steel, M.beam][i % 3], x - sx * 2.05, 2.95, z, 0, 0, 0, sx * 0.3);
-          k.pool(5.2, M.poolWarm, x - sx * 2.9, 0.014, z, 1.2); k.lamp(x - sx * 2.6, 1.6, z, 0xffb060, 0.9);
+          k.pool(4.4, M.poolWarm, x - sx * 2.7, 0.014, z, 1.2); k.lamp(x - sx * 2.6, 1.6, z, 0xffb060, 0.5);
           k.box(0.12, 1.5, 0.5, sideSigns[si], x - sx * 1.9, 4.3, z + 1.4);
         } else { k.wall(3.5, 2.7, M.shutter, x - sx * 1.52, 1.4, z, ry, 3, 1.5); k.box(3.7, 0.2, 0.3, M.steel, x - sx * 1.5, 2.85, z); }
         k.wall(1.1, 0.9, r() > 0.45 ? M.paperWhite : M.black, x - sx * 1.52, 4.5, z + 0.9, ry); k.wall(1.1, 0.9, r() > 0.6 ? M.paper : M.black, x - sx * 1.52, 4.5, z - 0.9, ry);
@@ -367,7 +367,7 @@ export function makeWorld(renderer, signs) {
       k.box(HALF * 2 + 2.2, 0.22, 0.22, M.steel, 0, 8.6, z); for (const sx of [-1, 1]) k.box(0.22, 8.6, 0.22, M.steel, sx * (HALF + 1.0), 4.3, z);
       k.box(4.5, 1.2, 0.12, M.steel, 0, 7.8, z); k.wall(4.3, 1.05, archSign, 0, 7.8, z + 0.07, 0);
     }
-    k.lamp(0, 4.4, -6, 0xff7050, 0.8);
+    k.lamp(0, 4.4, -6, 0xff7050, 0.6);
     return k.build();
   }
 

@@ -114,7 +114,7 @@ export function makeBoss(X) {
   function clean(m) { for (const o of m.objs) scene.remove(o); m.objs = []; }
   function rest() { for (const o of TOOLS) o.visible = false; S.duel = ''; S.gauge = null; S.lidK = 0; S.fly = null; }
   function begin(b) { rest(); b.m = null; b.wait = b.d.king ? 2.2 : 1.7; b.wd = null; b.y = 0; b.run = 1; b.place = null; b.list = b.d.moves.slice(); if (b.d.king) { b.list = b.d.moves.map(x => [rnd(), x]).sort((a, c) => a[0] - c[0]).slice(0, b.max - 1).map(x => x[1]); b.list.push('lids'); } }
-  function next(b) { const id = b.d.king ? b.list[clamp(b.max - b.hp, 0, b.list.length - 1)] : b.list[0]; b.m = { id, t: 0, p: '', pt: 0, objs: [], lv: level(b), n: 0 }; to(b.m, MV[id].first); X.hint('b_' + id); MV[id].start && MV[id].start(b, b.m); }
+  function next(b) { const id = b.d.king ? b.list[clamp(b.max - b.hp, 0, b.list.length - 1)] : b.list[0]; b.m = { id, t: 0, p: '', pt: 0, objs: [], lv: level(b), n: 0, push: 0, pushT: 0 }; to(b.m, MV[id].first); X.hint('b_' + id); MV[id].start && MV[id].start(b, b.m); }
   const to = (m, p) => { m.p = p; m.pt = 0; };
   // 技の終わり。hit = 当てた
   function end(b, hit, wait) { const m = b.m; if (!m) return; MV[m.id].end && MV[m.id].end(b, m); clean(m); rest(); b.m = null; b.wd = null; b.y = 0; b.run = 1; b.wait = wait === undefined ? (hit ? 1.3 : 0.8) : wait; if (hit) X.bossHit(); }

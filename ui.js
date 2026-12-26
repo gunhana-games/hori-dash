@@ -62,7 +62,7 @@
       $('sleepGoal').textContent = rush ? bn : '目標の睡眠　' + n.sleep;
       $('trip').innerHTML = rush ? window.TOWER.map((t, k) => '<i class="' + (k < i ? 'done' : k === i ? 'now' : '') + '"></i>').join('') : trip(i).map(d => '<i class="' + (d.i < i ? 'done' : d.i === i ? 'now' : d.boss ? 'boss' : '') + '"></i>').join('');
       $('banNo').textContent = rush ? '眠らない塔' : (ura ? '裏の' : '') + '第' + (i + 1) + '夜'; $('banName').textContent = rush ? (i + 1) + '階' : n.name; $('banGoal').innerHTML = rush ? '<b>' + esc(bn) + '</b>' : '目標の睡眠<b>' + esc(n.sleep) + '</b>';
-      const b = $('banner'); b.classList.remove('on'); b.classList.toggle('late', !first); void b.offsetWidth; b.classList.add('on');   // 2夜目からは「夜明け」の後に出す
+      const b = $('banner'); b.classList.remove('on'); b.classList.toggle('late', !first); void b.offsetWidth; b.classList.add('on'); window.UI.banEnd = performance.now() + (first ? 2150 : 3500);   // 2夜目からは「夜明け」の後に出す
       $('dawn').classList.remove('on'); $('clear').classList.remove('on');
       if (!first) SND('night');
     },
@@ -86,7 +86,9 @@
       d.innerHTML = (sub ? '<small>' + esc(sub) + '</small>' : '') + esc(text);
       $('hud').appendChild(d);
       const half = Math.max(52, d.offsetWidth / 2 + 8);   // 文の長さに合わせて、画面のはしで切れないようにする
-      d.style.left = Math.max(half, Math.min(stage.clientWidth - half, x)) + 'px'; d.style.top = Math.max(110, y) + 'px'; setTimeout(() => d.remove(), kind === 'micro' ? 1500 : 760);
+      d.style.left = Math.max(half, Math.min(stage.clientWidth - half, x)) + 'px'; let top = Math.max(110, y);
+      if (kind !== 'micro') for (const q of [...$('hud').querySelectorAll('.pop')]) { if (q === d || !q._t || Math.abs(q._x - x) > 150 || Math.abs(q._y - top) > 52) continue; if (performance.now() - q._t > 220) q.remove(); else top = q._y + 50; }   // 続けて出たら、古い方をどける。同時なら下に並べる
+      d._t = performance.now(); d._x = x; d._y = top; d.style.top = top + 'px'; setTimeout(() => d.remove(), kind === 'micro' ? 1500 : 760);
     },
     caught(kind, isNew) {
       if (runSeen[kind] && !isNew) return; runSeen[kind] = 1;
@@ -290,6 +292,7 @@
     const s = G().save, cur = curCourse(), c = COURSES.find(x => x.id === cur);
     // 今えらんでいる夜を、1行で
     const sn = Math.min(s.startNight | 0, Math.min(s.bestNight | 0, window.NIGHTS.length - 1));
+    $('nowLine').style.display = cur === 'omote' && !sn ? 'none' : '';   // いつもの始め方の時は、何も書かない
     $('nowLine').textContent = c.name + (cur === 'omote' && sn > 0 ? '・第' + (sn + 1) + '夜から' : '');
     $('courseMsg').textContent = '';
     $('mission').innerHTML = misHtml(G().misNow());

@@ -8,8 +8,8 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { makeWorld, CHUNK, HALF } from './world.js?v=136';
-import { makeBoss } from './boss.js?v=136';
+import { makeWorld, CHUNK, HALF } from './world.js?v=137';
+import { makeBoss } from './boss.js?v=137';
 
 const CFG = window.CFG, NIGHTS = window.NIGHTS, ITEMS = window.ITEMS, LINES = window.LINES;
 const $ = id => document.getElementById(id);
@@ -234,7 +234,7 @@ function bake(root) {
   for (const [mat, list] of by) { grain(mat); const me = new THREE.Mesh(mergeGeometries(list, false), mat); me.castShadow = true; me.receiveShadow = true; grp.add(me); }
   return grp;
 }
-const ready = Promise.all([...['hero', 'items', 'extra', 'member', 'obst'].map(n => loader.loadAsync('assets/' + n + '.glb?v=136')), window.FONTS_READY || Promise.resolve(), weaveReady]).then(([h, it, ex, mb, ob]) => {
+const ready = Promise.all([...['hero', 'items', 'extra', 'member', 'obst'].map(n => loader.loadAsync('assets/' + n + '.glb?v=137')), window.FONTS_READY || Promise.resolve(), weaveReady]).then(([h, it, ex, mb, ob]) => {
   const src = h.scene.getObjectByName('hero');
   src.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; grain(m.material, 2); } });
   paintFace(src);
@@ -639,7 +639,7 @@ function buildForks(norenOf) {
     // 道の間と、まわり
     if (kind === 'hashi') { for (let i = 0; i < 34; i++) { const sx = i % 2 ? 1 : -1, q = new THREE.SphereGeometry(1.6 + R() * 2.4, 12, 8); q.scale(1.5, 0.55, 1.1); q.translate(sx * (1 + R() * 24), -4.2 - R() * 4, -R() * 26 + 2); put(forkM.cloud, q); } const z = P(1, dS + 1.2, 0, 0)[2]; put(forkM.red, new THREE.CylinderGeometry(0.3, 0.42, 20, 12).translate(0, -6, z)); put(forkM.lamp, new THREE.SphereGeometry(1.15, 20, 14).scale(1, 1.2, 1).translate(0, 5.3, z)); put(forkM.gold, new THREE.CylinderGeometry(0.62, 0.62, 0.24, 18).translate(0, 6.7, z)); put(forkM.gold, new THREE.CylinderGeometry(0.62, 0.62, 0.24, 18).translate(0, 3.95, z)); }
     else if (kind === 'tunnel') { const q = new THREE.PlaneGeometry(46, 22, 1, 1); q.rotateX(-Math.PI / 2); q.translate(0, -0.04, -11); q.attributes.uv.array.forEach((v, i, a) => { a[i] = v * (i % 2 ? 5 : 10); }); put(forkM.stone, q); }
-    else { for (let i = 0; i < 16; i++) { const sx = i % 2 ? 1 : -1, q = new THREE.SphereGeometry(1.8 + R() * 2.4, 12, 8); q.scale(1.5, 0.6, 1.1); q.translate(sx * (10 + R() * 14), -5 - R() * 3, -R() * 24); put(forkM.cloud, q); } }
+    else { for (let i = 0; i < 16; i++) { const sx = i % 2 ? 1 : -1, q = new THREE.SphereGeometry(1.8 + R() * 2.4, 12, 8); q.scale(1.5, 0.6, 1.1); q.translate(sx * (13 + R() * 13), -5 - R() * 3, 3 - R() * 9);   /* 下りの道が通る、おくの方には置かない */ put(forkM.cloud, q); } }
     for (const [m, list] of parts) { const q = new THREE.Mesh(mergeGeometries(list, false), m); q.receiveShadow = true; q.castShadow = m === forkM.red; g.add(q); }
     g.userData = { room: true, chunk: true, lamps: [[-3, 3.6, -4, 0xffb060, 1.1], [3, 3.6, -4, 0xffb060, 1.1], [0, 4, -11, 0xffb060, 1.2]], segs: null, exits };
     return g;
@@ -974,7 +974,7 @@ function buildMonsters() {
     const feet = [-1, 1].map(sx => { const g = new THREE.Group(); g.position.set(sx * 0.65, 1.2, 2.5); core.add(g); add(g, cyl(0.1, 0.13, 1.1, 8), foot, 0, -0.5, 0); const f = new THREE.Group(); f.position.y = -1.08; g.add(f); for (let i = -1; i <= 1; i++) { const t = add(f, U1, foot, i * 0.26, 0, -0.42); t.scale.set(0.12, 0.07, 0.5); t.rotation.y = -i * 0.4; const n = add(f, new THREE.ConeGeometry(0.07, 0.26, 6), bone, i * 0.46, 0, -0.95); n.rotation.x = -Math.PI / 2; } return { g, sx }; });
     body.traverse(o => { if (o.isMesh) o.castShadow = true; }); body.visible = false; scene.add(body);
     const rig = new THREE.Group(); monRig.add(rig); rig.visible = false;
-    const rf = nofog(std({ color: 0xf0ece4, roughness: 0.95, side: THREE.DoubleSide, emissive: 0x4a4a52, emissiveIntensity: 0.6 })), rf2 = nofog(std({ color: 0xa9a49c, roughness: 0.95, side: THREE.DoubleSide, emissive: 0x2a2a30 })), ro = nofog(std({ color: 0xe88418, roughness: 0.35, emissive: 0x4a2004 })), rb = nofog(std({ color: 0xfff3d8, roughness: 0.3, emissive: 0x5a4a30, emissiveIntensity: 0.9 }));
+    const rf = nofog(std({ color: 0x86827c, roughness: 0.95, side: THREE.DoubleSide, emissive: 0x4a4a52, emissiveIntensity: 0.75 })), rf2 = nofog(std({ color: 0x5c5854, roughness: 0.95, side: THREE.DoubleSide, emissive: 0x2a2a30 })), ro = nofog(std({ color: 0xe88418, roughness: 0.35, emissive: 0x4a2004 })), rb = nofog(std({ color: 0xfff3d8, roughness: 0.3, emissive: 0x5a4a30, emissiveIntensity: 0.9 }));
     const fans = [-1, 1].map(sx => { const g = new THREE.Group(); rig.add(g); const fs = []; for (let i = 0; i < 13; i++) { const m = add(g, fgeo, i % 3 ? rf : rf2, 0, 0, (i % 2) * 0.03); m.scale.set(0.3, 0.72 + (i % 3) * 0.08, 0.4); m.rotation.z = sx * (0.35 + i / 12 * 2.4); fs.push(m); } g.userData = { sx, fs }; return g; });
     const nib = new THREE.Group(); rig.add(nib); const nj = [1, -1].map(d => { const j = new THREE.Group(); nib.add(j); const c = add(j, new THREE.ConeGeometry(0.24, 0.8, 12), ro, 0, -0.4, 0); c.rotation.x = Math.PI; c.scale.z = 0.5; for (let i = 0; i < 5; i++) { const t = add(j, new THREE.ConeGeometry(0.025, 0.1, 5), rb, -d * (0.13 - i * 0.022), -0.14 - i * 0.12, 0.09); t.rotation.z = d * Math.PI / 2; } return j; });
     const NP = i => { const u = i / 8, sw = Math.sin(fu.t * 3 + i * 0.5) * 0.12 * u; return [sw, 2.5 + Math.sin(u * 2.2) * 1.15 - fu.lunge * u * 1.0, 1.4 - u * 1.5 - Math.sin(u * 3.1) * 0.25 - fu.lunge * u * 1.4]; };
@@ -1431,13 +1431,15 @@ void main(){ vec2 p = vUv * 2. - 1.; float r = length(p); if (r > 1.) discard; f
 }` });
   const sc = new THREE.Scene(), q = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat); q.frustumCulled = false; sc.add(q); wp = { rt, cam, mat, sc, q, or: new THREE.OrthographicCamera(0, 1, 1, 0, -1, 1), n: 0, k: 0 };
 }
+const wQ = new THREE.Quaternion();
 function wipe() {
-  if (!wp || !hero) return; const on = (S.mode === 'play' || S.mode === 'micro') && !S.cine && S.camK < 0.2; wp.k += ((on ? 1 : 0) - wp.k) * 0.25; if (!on) { wp.k = Math.min(wp.k, 0.6); if (wp.k < 0.05) return; }
+  if (!wp || !hero) return; const on = (S.mode === 'play' || S.mode === 'micro') && !S.cine && S.camK < 0.2 && !(window.UI && performance.now() < window.UI.banEnd);   /* 夜の名前が出ている間は、重なるので出さない */ wp.k += ((on ? 1 : 0) - wp.k) * 0.25; if (!on) { wp.k = Math.min(wp.k, 0.6); if (wp.k < 0.05) return; }
   const dg = S.mode === 'play' ? danger() : 1, u = wp.mat.uniforms; u.dng.value += (dg - u.dng.value) * 0.15; u.t.value = S.t; u.pw.value = S.power > 0 || S.ride > 0 || inZone() ? 1 : 0;
   const au = renderer.autoClear, sa = renderer.shadowMap.autoUpdate;
   if (hero.visible && on && S.slide <= 0 && (wp.n++ % (qLv >= 2 ? 3 : 2) === 0)) {
     const bg = scene.background, hi = hemi.intensity, ei = scene.environmentIntensity, big = hero.scale.x; scene.background = null; const rv = rideRocket && rideRocket.visible; if (rv) rideRocket.visible = false; hemi.intensity = 2.6; scene.environmentIntensity = 0.7; renderer.shadowMap.autoUpdate = false;
-    hero.updateWorldMatrix(true, true); H.head.getWorldPosition(wV); wV.add(wV2.set(0, 0.17 * big, 0).applyQuaternion(hero.quaternion));   /* 頭の本当の位置を追う（自転車で前にかがんでも、はみ出さない） */ wV2.set(0.3, -0.42, -1.95).applyQuaternion(hero.quaternion).multiplyScalar(big).add(wV); wp.cam.up.set(0, 1, 0).applyQuaternion(hero.quaternion); wp.cam.position.copy(wV2); wp.cam.lookAt(wV);
+    const hq = S.fly ? wQ.identity() : hero.quaternion;   /* 空を飛ぶ間は、体がねていて顔は前を向くので、まっすぐ前から映す */
+    hero.updateWorldMatrix(true, true); H.head.getWorldPosition(wV); wV.add(wV2.set(0, 0.17 * big, 0).applyQuaternion(hq));   /* 頭の本当の位置を追う（自転車で前にかがんでも、はみ出さない） */ wV2.set(0.3, -0.42, -1.95).applyQuaternion(hq).multiplyScalar(big).add(wV); wp.cam.up.set(0, 1, 0).applyQuaternion(hq); wp.cam.position.copy(wV2); wp.cam.lookAt(wV);
     renderer.setRenderTarget(wp.rt); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.render(scene, wp.cam); renderer.setRenderTarget(null);
     if (rv) rideRocket.visible = true; scene.background = bg; hemi.intensity = hi; scene.environmentIntensity = ei; renderer.shadowMap.autoUpdate = sa;
   }
@@ -1511,7 +1513,7 @@ function boom(x, y, z, size, n = 16) {
 const BC = [new THREE.Color(0xfff2b0), new THREE.Color(0xffb52a), new THREE.Color(0xf4500a), new THREE.Color(0x7a1604), new THREE.Color(0x120d0b)];
 function boomStep(dt) {
   for (const b of booms) { if (!b.on) continue; b.t += dt; const k = b.t / b.life; b.m.visible = k > 0 && k < 1; if (k >= 1) { b.on = 0; continue; } if (k <= 0) continue; const e = 1 - Math.pow(1 - k, 3), u = Math.min(3.999, k * 5.4), i = Math.floor(u);
-    b.m.position.set(b.x + b.dx * e, b.y + b.dy * e + k * k * b.s * 0.8, b.z + b.dz * e); b.m.scale.setScalar(b.s * (0.5 + e * 1.4)); b.m.material.rotation = b.rot + k * 0.6; b.m.material.color.copy(BC[i]).lerp(BC[Math.min(4, i + 1)], u - i); if (k < 0.12) b.m.material.color.multiplyScalar(1.5); b.m.material.opacity = k < 0.6 ? 1 : (1 - k) / 0.4; }
+    b.m.position.set(b.x + b.dx * e, b.y + b.dy * e + k * k * b.s * 0.8, b.z + b.dz * e); b.m.scale.setScalar(b.s * (0.5 + e * 1.4)); b.m.material.rotation = b.rot + k * 0.6; b.m.material.color.copy(BC[i]).lerp(BC[Math.min(4, i + 1)], u - i); if (k < 0.12) b.m.material.color.multiplyScalar(1.5); b.m.material.opacity = (k < 0.6 ? 1 : (1 - k) / 0.4) * smooth((camera.position.z - b.m.position.z - 2) / (2.5 + b.s * 0.5)); }   // 目の前を通りすぎる煙は、うすくする（画面が埋まって道が見えなくならないように）
 }
 // ボスをたおした時の見せ場。主人公がふり向いて腕を組み、うしろでボスが大爆発 → 力こぶ → 空からサングラス
 const WIN = { boom: 1.0, shades: 1.95, len: 3.7 };
@@ -2120,6 +2122,7 @@ function bossMove(dt) {
   const hop = Math.abs(Math.sin(b.t * (b.d.sky ? 1.6 : 7))), sq = b.toss > 0 ? Math.sin(b.toss / 0.22 * Math.PI) : 0;
   if (!(b.m && b.m.own)) {
     o.position.set(b.x, (b.place ? b.py || 0 : b.d.sky ? 0.5 + Math.sin(b.t * 1.6) * 0.35 : hop * (b.d.hop === undefined ? 0.38 : b.d.hop)) + (b.y || 0), -(S.z + b.dist));
+    if (b.place) { const near = Math.abs(o.position.z - camera.position.z) < 3.3 && Math.abs(b.x - camera.position.x) < 3.1; if (near) o.position.y -= 60; }   // うしろから突進してくる時、カメラが体の中に入る間だけ映さない
     o.rotation.set(-sq * 0.3 + (b.hurt > 0 ? -b.hurt * 1.1 : 0), (b.ry || 0) + Math.sin(b.t * 2.1) * 0.12, Math.sin(b.t * 3.3) * 0.06 + (b.hurt > 0 ? Math.sin(b.t * 60) * 0.12 : 0));
     o.scale.set(1 + sq * 0.12, 1 - sq * 0.14 + (b.d.sky ? 0 : (1 - hop) * 0.05), 1).multiplyScalar(size * clamp(b.dist / 18, 1, 1.5));   // 速い夜は遠くを走るので、その分だけ大きく見せる
   }
@@ -2368,6 +2371,7 @@ function play(dt) {
   if (S.alarm > 0) { S.alarm -= dt; creep = -CFG.alarmPush; }
   if (S.boss) creep *= S.boss.dead > 0 ? 0 : CFG.bossCreep * (S.duel === 'mash' || S.duel === 'lids' ? 0.5 : 1);   // ボスの間は、布団はゆっくり
   S.dry = S.boss ? 0 : (S.dry || 0) + dt; if (S.dry > CFG.trailMax && creep > 0) creep *= CFG.dryCreep;   // コーヒーが出てこない間は、布団もゆっくり
+  if (S.guide < 2 && S.gap < 9 && creep > 0) creep *= clamp((S.gap - 4) / 5, 0, 1);   // 初めての人が動かし方をおぼえる間は、そばまで来て待つ
   if (S.boss && S.course !== 'rush' && S.gap < CFG.bossSafe && creep > 0) creep = 0;   // ボスの間は、時間切れだけでは食べられない（攻撃に当たった時だけ）
   if (dawning) creep = -1.5;
   if (S.heavy > 0) creep = Math.max(creep, n.creep) * CFG.heavyCreep;
@@ -2690,6 +2694,8 @@ function pose(dt) {
   S.camX = S.camX === undefined || !playing ? S.x : S.camX + (S.x - S.camX) * Math.min(1, dt * 13);   // カメラは少し遅れてついてくる（主人公が横へ動いたのが見える）
   camP.set(S.camX * 0.62, Math.min(ch + Math.max(0, S.y) * 0.45 + Math.max(0, S.y - 1.9) * 0.45, onCrs(S.z) ? 9 : biome.indoor ? 4.4 : biome.id === 'sando' ? 4.8 : 9), hz + cd); camT.set(S.camX * 0.8, lerp(1.05, 0.55, near) + Math.max(0, S.y) * 0.5 + Math.max(0, S.y - 1.9) * 0.4, hz - lerp(7.5, 6, near));
   // 乗り物のコースでは、カメラも道に沿ってかたむく
+  // 行き止まりのかべの横を走る間と、かべを通りすぎてすぐ横へ移った時、カメラがかべの中へ入らないようにする
+  if (playing) for (const w of S.walls) { const cs = S.z - cd; if (cs < w.s0 - 0.6 || cs > w.s1 + 0.4 || camP.y > w.h + 0.5) { w.side = 0; continue; } if (!w.side) w.side = Math.sign(S.camX * 0.62 - w.x) || 1; if ((camP.x - w.x) * w.side < 1.3) camP.x = w.x + w.side * 1.3; }
   S.camRoll = 0; if (onCrs(S.z) && S.mode === 'play') { const p = crsProf(CRS[crs.kind], S.camX, smooth((S.z - crs.s0) / 9) * smooth((crs.s1 - S.z) / 9)); camP.x = p.x * 0.5; camP.y += p.y * 0.42; camT.x = p.x * 0.8; camT.y += p.y * 0.7; S.camRoll = REDUCE ? 0 : p.r * 0.38; }
   // 映画のような視点（最初の画面・走り出し・夜明け・つかまる瞬間）
   const c = S.cine, tt = S.t;
@@ -2736,18 +2742,27 @@ function warmUp() {
   wallMats(); const fg = new THREE.Group(); for (const [q, m] of [[tubeGeo[0], forkM.tube], [railGeo[0], forkM.red], [UNIT, wallM.body], [UNIT, wallM.cap], [wallM.faceGeo, wallM.face.LR]]) { const o = new THREE.Mesh(q, m); o.castShadow = o.receiveShadow = true; fg.add(o); }
   const jobs = [fg, ...Object.values(forkRooms), ...world.BIOMES.map(b => b.proto[0])], names = Object.keys(models);
   for (let i = 0; i < names.length; i += 12) { const g = new THREE.Group(); g.userData.names = names.slice(i, i + 12); jobs.push(g); }
+  // はじめは隠してある物（ボスの技の稲妻・風・乗り物・コースの門など）と、乗り物のコースと、拾った時の絵
+  const skip = new Set(Object.values(MON).map(m => m.body)), lit = o => { let l = false; o.traverse(q => { if (q.isLight) l = true; }); return l; }, hid = scene.children.filter(o => !o.visible && !skip.has(o) && !lit(o));
+  for (let i = 0; i < hid.length; i += 8) { const a = hid.slice(i, i + 8); jobs.push(() => { const on = a.filter(o => !o.visible && o.parent === scene); for (const o of on) o.visible = true; tryDraw(on); for (const o of on) o.visible = false; }); }
+  for (const k in CRS) jobs.push(() => { const g = crsProto(k, 'in'), y = g.position.y; g.position.y = -500; scene.add(g); tryDraw([g]); scene.remove(g); g.position.y = y; });
+  for (const k in window.ITEMS) jobs.push(() => icon(k));
+  // 本番と同じ描き先（composer）にして、ためし描きを1回する。描き先がちがうと、別の下ごしらえになって役に立たない
+  const tryDraw = list => {
+    const cull = []; for (const o of list) { o.updateMatrixWorld(true); o.traverse(m => { if (!m.isMesh) return; if (m.frustumCulled) { m.frustumCulled = false; cull.push(m); } for (const mt of Array.isArray(m.material) ? m.material : [m.material]) for (const key of ['map', 'normalMap', 'roughnessMap', 'bumpMap', 'emissiveMap']) if (mt[key]) renderer.initTexture(mt[key]); }); }
+    const rt = renderer.getRenderTarget(); renderer.setRenderTarget(composer.renderTarget2); renderer.render(scene, camera); renderer.setRenderTarget(rt); for (const m of cull) m.frustumCulled = true;
+  };
   const next = () => {
-    const o = jobs.shift(); if (!o) return;
+    if (S.mode === 'play' && S.dawn <= 0) return setTimeout(next, 400);   // 走っている間は、じゃまをしない
+    const o = jobs.shift(); if (!o) { DBG.warm = true; return; }
     try {
+      if (typeof o === 'function') { o(); return setTimeout(next, 90); }
       const kids = o.userData.names ? o.userData.names.map(k => models[k]) : null, par = kids ? kids.map(c => c.parent) : null;
       if (kids) kids.forEach(c => o.add(c)); o.position.y = -500; scene.add(o); o.updateMatrixWorld(true);
-      o.traverse(m => { if (!m.isMesh) return; for (const mt of Array.isArray(m.material) ? m.material : [m.material]) for (const key of ['map', 'normalMap', 'roughnessMap', 'bumpMap', 'emissiveMap']) if (mt[key]) renderer.initTexture(mt[key]); });
-      // 本番と同じ描き先（composer）にして、ためし描きを1回する。描き先がちがうと、別の下ごしらえになって役に立たない
-      const cull = []; o.traverse(m => { if (m.isMesh && m.frustumCulled) { m.frustumCulled = false; cull.push(m); } });
-      const rt = renderer.getRenderTarget(); renderer.setRenderTarget(composer.renderTarget2); renderer.render(scene, camera); renderer.setRenderTarget(rt); for (const m of cull) m.frustumCulled = true;
+      tryDraw([o]);
       scene.remove(o); o.position.y = 0; if (kids) kids.forEach((c, i) => { o.remove(c); if (par[i]) par[i].add(c); });
     } catch (e) { }
-    setTimeout(next, 120);
+    setTimeout(next, 90);
   };
   setTimeout(next, 500);
 }
@@ -2892,7 +2907,7 @@ const G = window.G = {
     return c;
   },
 };
-const DBG = window.DBG = { world, chunks, newZone, newCorner, openCourse, rideCourse, get crs() { return crs; }, scene, THREE, roomMeshes: () => fu && fu.g, hero2: () => hero, renderer, startBoss: () => { S.nightT = S.nl; S.bossDone = false; startBoss({ ...nightCfg(S.night), boss: nightCfg(S.night).boss || 'makura' }); }, bossHit, startBossId: id => { S.bossDone = false; startBoss({ boss: id }); }, sky: () => crsObjs, get BK() { return BK; }, choosePower, railOn, get statue() { return statue; }, applyPose, addItem, MON, setRoom, view(px, py, pz, tx, ty, tz) { const p = fu.g.position; camera.position.set(p.x + px, p.y + py, p.z + pz); camera.lookAt(p.x + tx, p.y + ty, p.z + tz); camera.updateMatrixWorld(true); composer.render(); },   /* 確認用: 追ってくる相手を、好きな角度から見る */ addWall, addBridge, addHill, placeGimmick, newZone, misNow, addPlat, addPad, newCorner, get corner() { return S.corner; }, addOb, slide, makeRow,
+const DBG = window.DBG = { cam: camera, world, chunks, newZone, newCorner, openCourse, rideCourse, get crs() { return crs; }, scene, THREE, roomMeshes: () => fu && fu.g, hero2: () => hero, renderer, startBoss: () => { S.nightT = S.nl; S.bossDone = false; startBoss({ ...nightCfg(S.night), boss: nightCfg(S.night).boss || 'makura' }); }, bossHit, startBossId: id => { S.bossDone = false; startBoss({ boss: id }); }, sky: () => crsObjs, get BK() { return BK; }, choosePower, railOn, get statue() { return statue; }, applyPose, addItem, MON, setRoom, view(px, py, pz, tx, ty, tz) { const p = fu.g.position; camera.position.set(p.x + px, p.y + py, p.z + pz); camera.lookAt(p.x + tx, p.y + ty, p.z + tz); camera.updateMatrixWorld(true); composer.render(); },   /* 確認用: 追ってくる相手を、好きな角度から見る */ addWall, addBridge, addHill, placeGimmick, newZone, misNow, addPlat, addPad, newCorner, get corner() { return S.corner; }, addOb, slide, makeRow,
   S, CFG, speed: 1, update, play, fx, start: () => G.start(), jump, finish, nightCfg, addItem, addOb, makeRow, setBiome, models, LANES, OB,
   throwPillows, sendRunner, sendYawn, pose, LOOK, lights: { hemi, moonL, warm }, bloom, world, get fu() { return fu; }, get hero() { return hero; }, H,
   setX(x) { S.tx = laneOf(x) * CFG.lane; },

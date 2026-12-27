@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>ホリダッシュ</title>
-<meta name="description" content="巨大な布団から、走って逃げろ。近づくほど得をして、近づくほど吸いこまれる。超短眠のあの人の小ネタがつまった、寝ないためのゲーム。">
+<meta name="description" content="巨大な布団から、走って逃げろ。8つの夜をこえて、最後のボスへ。超短眠のあの人の小ネタがつまった、寝ないためのゲーム。">
 <meta property="og:title" content="ホリダッシュ">
-<meta property="og:description" content="近づくほど得をして、近づくほど吸いこまれる。今夜、あなたは何時間おきていられる？">
+<meta property="og:description" content="8つの夜を走りきって、追ってくる布団をたおせ。今夜、あなたは何時間おきていられる？">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://gunhana.com/hori-dash/">
 <meta property="og:image" content="https://gunhana.com/hori-dash/ogp.png">
@@ -73,7 +73,7 @@
   #caption.on{opacity:1;transform:none}
   #caption img{width:46px;height:46px;flex:none}
   #capName{font-size:13px;font-weight:700;color:var(--gold)} #capNote{font-size:min(12.5px,3.2vw);line-height:1.45;white-space:nowrap}
-  #capNote,.card p,.story p,#lead,#note,.src{word-break:auto-phrase;text-wrap:pretty}
+  #capNote,.card p,.story p,#note,.src{word-break:auto-phrase;text-wrap:pretty}
   #capNew{font:400 10px/1 var(--dela);background:var(--red);color:#fff;border-radius:6px;padding:3px 5px;margin-left:6px;vertical-align:1px}
   #banner{position:absolute;left:0;right:0;top:27%;text-align:center;opacity:0;pointer-events:none}
   #banner.on{animation:banner 2.3s ease-out both} #banner.late.on{animation-delay:1.35s}
@@ -103,6 +103,17 @@
   @keyframes clUp{0%{opacity:0;transform:translateY(12px)}100%{opacity:1;transform:none}} @keyframes clUpC{0%{opacity:0;transform:translate(-50%,16px)}100%{opacity:1;transform:translateX(-50%)}} @keyframes clPop{0%{transform:scale(.4)}100%{transform:scale(1)}}
   @media (max-height:600px){ #clMap{bottom:calc(24% + 14px)} #clSleep{bottom:calc(24% - 28px)} #clPt{top:35%} }
   #pad,#hud>*{transition:opacity .2s} #stage.clearing #pad{opacity:0;pointer-events:none} #stage.clearing #hud>:not(#clear):not(#dawn):not(#flash){opacity:0!important}
+  /* エンディング */
+  #ending{position:absolute;inset:0;text-align:center;pointer-events:none}
+  #enNo{position:absolute;left:0;right:0;top:7%;font:600 20px/1 var(--min);letter-spacing:.2em;text-indent:.2em;color:#fff;text-shadow:0 2px 0 #3a1406,0 0 14px #3a1406;animation:clUp .5s .5s ease-out both}
+  #enImg{position:absolute;left:50%;top:17%;width:min(88%,440px);height:auto;transform:translate(-50%,-50%);animation:clIn .55s .8s cubic-bezier(.2,1.5,.4,1) both}
+  #enPt{position:absolute;left:0;right:0;top:25%;font:400 clamp(38px,12vw,58px)/1 var(--dela);color:#fff;text-shadow:0 3px 0 #3a1406,0 0 18px #3a1406;animation:clUp .4s 1.2s ease-out both} #enPt small{font:700 18px/1 var(--maru);margin-left:.3em}
+  #enPt b{display:block;width:max-content;margin:10px auto 0;padding:5px 12px;border-radius:99px;background:#ff5a4a;font:700 13px/1 var(--maru);color:#fff;text-shadow:none;animation:clPop .4s 2.3s cubic-bezier(.2,1.7,.4,1) both,clUp .1s 2.3s both}
+  #ending::before{content:"";position:absolute;inset:0 calc(-1*var(--o));opacity:0;transition:opacity .7s;background:radial-gradient(ellipse 75% 55% at 50% 58%,#04061400,#040614e6 100%)} #ending.dk::before{opacity:1}
+  #ending.om #enNo,#ending.om #enImg,#ending.om #enPt,#ending.om:not(.sk):not(.tx) #bEnd,#om{display:none} #ending.tx #om{display:block}
+  #om{position:absolute;left:0;right:0;top:9%;color:#fff;text-shadow:0 2px 10px #020414,0 0 2px #020414} #om b{display:block;font:600 clamp(30px,9vw,42px)/1.2 var(--min);letter-spacing:.08em;animation:clUp .7s .5s ease-out both}
+  #om p{margin:16px 0 0;font:700 17px/1.9 var(--maru);animation:clUp .5s 1.5s ease-out both} #om em{font:400 34px/1 var(--dela);color:var(--gold);margin:0 .12em} #om span{display:inline-block;margin-top:10px;font:700 14px/1.4 var(--maru);color:var(--moon);animation:clUp .5s 2.1s ease-out both}
+  #ending.tx #bEnd{animation-delay:2.6s} #bEnd{position:absolute;left:50%;bottom:calc(6% + env(safe-area-inset-bottom));transform:translateX(-50%);pointer-events:auto;animation:clUpC .4s 2.6s ease-out both}
   /* 遊んでいる間の道のり（上の小さな点） */
   #trip{position:absolute;left:0;top:94px;display:flex;gap:3px} #trip i{width:5.5px;height:5.5px;border-radius:50%;background:#ffffff38;box-shadow:0 1px 2px #0008} #trip i.boss{background:#ff6a4a80} #trip i.done{background:var(--gold)} #trip i.now{background:#fff;box-shadow:0 0 0 2px #ffffff66}
   #flash{position:absolute;inset:0 calc(-1*var(--o));pointer-events:none;opacity:0}
@@ -139,7 +150,6 @@
   #logoA{width:46%;align-self:flex-start;margin:0 0 -5% 5%;animation:drop .5s cubic-bezier(.2,1.4,.4,1) both}
   #logoB{width:100%;animation:drop .55s .12s cubic-bezier(.2,1.4,.4,1) both}
   @keyframes drop{0%{opacity:0;transform:translateY(-26px) scale(1.12)}100%{opacity:1;transform:none}}
-  #lead{font:600 15px/1.7 var(--min);text-align:center;margin-top:8px;text-shadow:0 1px 8px #000}
   #tapStart{font:400 23px/1 var(--dela);letter-spacing:.08em;animation:blink 1.4s ease-in-out infinite;color:#fff3cf;text-shadow:0 3px 0 #000c,0 0 18px #ffb84a99;margin-bottom:14px}
   @keyframes blink{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.55;transform:scale(.97)}}
   .mis{display:flex;align-items:center;gap:8px;max-width:330px;margin:0 auto 10px;padding:6px 12px 6px 7px;border-radius:999px;background:rgba(10,12,30,.62);border:1px solid rgba(255,255,255,.16);font-size:12.5px;line-height:1.2;white-space:nowrap} .mis:empty{display:none}
@@ -256,7 +266,7 @@
   .course.lock{opacity:.72} .course.lock small{color:var(--gold);opacity:1;font-weight:700} .course:active{transform:translateY(2px) scale(.97)}
   #courseMsg{font-size:11.5px;color:var(--gold);min-height:16px;text-shadow:0 1px 4px #000}
   #boss{position:absolute;left:112px;right:0;top:calc(132px + env(safe-area-inset-top));text-align:center;opacity:0;pointer-events:none;transition:opacity .3s}
-  #boss.on{opacity:1} #bossName{font:400 19px/1.1 var(--dela);color:#fff;text-shadow:0 2px 0 #7a1420,0 0 14px #ff3a2acc;letter-spacing:.04em}
+  #boss.on{opacity:1} #bossName{font:400 19px/1.1 var(--dela);white-space:nowrap;color:#fff;text-shadow:0 2px 0 #7a1420,0 0 14px #ff3a2acc;letter-spacing:.04em}
   #bossHp{display:flex;justify-content:center;gap:5px;margin-top:6px} #bossHp i{width:26px;height:9px;border-radius:5px;background:#00000080;border:1.5px solid #ffffffb0;transform:skewX(-14deg)} #bossHp i.on{background:linear-gradient(#ff8a5a,#ff3a2a);box-shadow:0 0 8px #ff5a3acc}
   #boss.in #bossName{animation:bossIn .7s cubic-bezier(.2,1.5,.4,1) both} #boss.hit #bossHp{animation:bossHit .3s ease-out}
   @keyframes bossIn{0%{transform:scale(2.6);opacity:0;letter-spacing:.5em}100%{transform:scale(1);opacity:1}} @keyframes bossHit{0%{transform:scale(1.35) translateX(6px)}40%{transform:scale(1.1) translateX(-5px)}100%{transform:none}}
@@ -278,10 +288,10 @@
   #sPause h2{font:600 26px/1.3 var(--min);letter-spacing:.2em;margin:0 0 8px}
 
   @media (min-height:601px){ #sTitle{padding-top:calc(2.6vh + env(safe-area-inset-top))} #logo{width:min(74vw,43dvh)} }
-  @media (min-width:1px){ #lead{font-size:min(15px,3.4vw,2dvh);margin-top:2px;white-space:nowrap} #lead br{display:none} #foe{padding:3px;margin-bottom:5px} #foe .round{width:36px;height:36px} #foeName b{font-size:18px} #foeDots{margin-bottom:10px} #courseMsg{min-height:0} .mis{margin-bottom:8px} #note{margin-top:5px} #sTitle{padding-bottom:calc(10px + env(safe-area-inset-bottom))} #foeDots{display:none} #tapStart{margin-top:5px} }
+  @media (min-width:1px){ #foe{padding:3px;margin-bottom:5px} #foe .round{width:36px;height:36px} #foeName b{font-size:18px} #foeDots{margin-bottom:10px} #courseMsg{min-height:0} .mis{margin-bottom:8px} #note{margin-top:5px} #sTitle{padding-bottom:calc(10px + env(safe-area-inset-bottom))} #foeDots{display:none} #tapStart{margin-top:5px} }
   #turn{display:none;position:fixed;inset:0;z-index:99;place-items:center;background:var(--navy);font:600 19px/1.6 var(--min)} @media (max-height:460px) and (orientation:landscape) and (pointer:coarse){ #turn{display:grid} }
   #stage:has(#sTitle:not(.hide)) #bSound{bottom:auto;top:calc(12px + env(safe-area-inset-top))}
-  @media (max-height:600px){ #lead{font-size:12.5px} #sTitle{padding-top:calc(2vh + env(safe-area-inset-top));padding-bottom:8px} #logo{width:41dvh} #nowLine,#foeDots{display:none} #bTower{padding:5px 13px;margin-bottom:6px} #foe{margin-bottom:5px;padding:3px} #sTitle .links{margin-top:8px} #tapStart{margin-bottom:9px} #sTitle .menu .pill{padding:9px 0} }
+  @media (max-height:600px){ #sTitle{padding-top:calc(2vh + env(safe-area-inset-top));padding-bottom:8px} #logo{width:41dvh} #nowLine,#foeDots{display:none} #bTower{padding:5px 13px;margin-bottom:6px} #foe{margin-bottom:5px;padding:3px} #sTitle .links{margin-top:8px} #tapStart{margin-bottom:9px} #sTitle .menu .pill{padding:9px 0} }
   @media (prefers-reduced-motion:reduce){ *{animation-duration:.01s!important;animation-iteration-count:1!important;transition-duration:.01s!important} #tapStart{opacity:1}
     /* 出て消える表示は、一瞬で消えると読めないので長さを残す */
     #banner.on{animation-duration:2.3s!important} #clear *{animation-duration:.4s!important} .pop{animation-duration:.75s!important} .pop.micro{animation-duration:1.5s!important} }
@@ -322,8 +332,9 @@ a.gh-howto-open{cursor:pointer;white-space:nowrap;}
   <li>スマホは、横にはらうと となりの道へ移ります。タップか上へはらうととび、下へはらうとくぐります。画面の矢印ボタンでも移れます。</li>
   <li>パソコンは ← → で移り、スペースか ↑ でとび、↓ でくぐります。マウスでも、はらう操作とクリックができます。</li>
   <li>物にぶつかると、布団が一気に近づきます。追いつかれても1回だけ目が覚めて助かり、次は終わりです。</li>
-  <li>夜明けまで走ると、次の夜へ進みます。夜が進むほど、もらえる点が大きくなります。</li>
-  <li>ボスが出る夜もあります。戦い方は、画面に出るひと言で分かります。</li>
+  <li>夜明けまで走ると、次の夜へ進みます。夜が進むほど道が長くなり、物も増えますが、もらえる点も大きくなります。</li>
+  <li>夜は全部で8つです。8つをこえると最後のボスが出て、たおすとクリアです。</li>
+  <li>途中の夜にもボスが出ます。戦い方は、画面に出るひと言で分かります。当てるたびに、少しずつ手ごわくなります。</li>
 </ol>
 <h3>コツ</h3>
 <ul>
@@ -377,7 +388,7 @@ a.gh-howto-open{cursor:pointer;white-space:nowrap;}
       <div id="clSleep"><small>目標の睡眠</small><b id="clA"></b><svg viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6"/></svg><b id="clB"></b></div>
     </div>
     <div id="nightBox"><div id="nightNo"></div><div id="sleepGoal"></div><div id="trip"></div></div>
-    <div id="gapBox"><small>布団まで</small><b id="gapNum">11</b><small>m</small><div id="gapBar"><i id="gapFill"></i></div></div>
+    <div id="gapBox"><small id="gapLab">布団まで</small><b id="gapNum">11</b><small>m</small><div id="gapBar"><i id="gapFill"></i></div></div>
     <div id="vig"></div>
     <div id="cutin"><i></i></div>
     <div id="warn"><i></i><i></i><i></i></div>
@@ -406,7 +417,6 @@ a.gh-howto-open{cursor:pointer;white-space:nowrap;}
   <div id="sTitle" class="screen hide">
     <div>
       <h1 id="logo"><img id="logoA" src="assets/title_a.png" alt="ホリ" width="419" height="222"><img id="logoB" src="assets/title_b.png" alt="ダッシュ" width="934" height="299"></h1>
-      <div id="lead">近づくほど、得をする。<br>近づくほど、吸いこまれる。</div>
     </div>
     <div style="display:flex;flex-direction:column;align-items:center;width:100%">
       <div id="foe" class="ui"><button class="round" id="foePrev" aria-label="前の相手"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button id="foeName"></button><button class="round" id="foeNext" aria-label="次の相手"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>
@@ -445,6 +455,9 @@ a.gh-howto-open{cursor:pointer;white-space:nowrap;}
   <div id="sPick" class="screen ui hide"><h2 id="pickTitle"></h2><div id="pickSub">力を1つ選ぶ</div><div id="pickList"></div></div>
 
   <!-- 結果 -->
+  <!-- エンディング（朝の屋上） -->
+  <div id="ending" class="hide"><div id="enNo"></div><img id="enImg" src="assets/t_all.png" alt="全夜クリア" width="841" height="215"><div id="enPt"><span></span><small>点</small><b>自己ベスト</b></div><div id="om"><b>裏ボスがいる</b><p>第1夜から通して走り<br>ぶつかるのを<em id="omMax">7</em>回以下に</p><span id="omNow"></span></div><button class="pill main ui" id="bEnd">結果を見る</button></div>
+
   <div id="sResult" class="screen ui hide">
     <div class="scroll">
       <img id="card" alt="結果の画像">
@@ -481,15 +494,15 @@ a.gh-howto-open{cursor:pointer;white-space:nowrap;}
 </div>
 
 <div id="turn">スマホを、縦にしてください。</div>
-<script src="font.js?v=138"></script>
-<script src="scenes.js?v=138"></script>
-<script src="audio.js?v=138"></script>
-<script src="sound.js?v=138"></script>
-<script src="ui.js?v=138"></script>
-<script type="module" src="main.js?v=138"></script>
+<script src="font.js?v=139"></script>
+<script src="scenes.js?v=139"></script>
+<script src="audio.js?v=139"></script>
+<script src="sound.js?v=139"></script>
+<script src="ui.js?v=139"></script>
+<script type="module" src="main.js?v=139"></script>
 <script>
 // 応援欄に出す、このゲームの月額メンバーのおまけ（gunhana-support.js が読む）
-window.GH_PERKS=[["月550円",["ボス2体（子守唄オルゴール・夢くいバク）","布団ではない相手「まんぷく丼」","限定の着せかえ（服5つ・布団5つ・布団の目3つ）","ここだけの乗り物「設計図の紙飛行機」","限定の拾い物（5つ）と、その小ネタ","できあがりの画像に、金のふちと「★サポーター」の印"]],["月1,100円",["月550円のおまけを全部","眠らない塔（8体のボスと戦いながら登る塔。てっぺんにラスボス）","ここだけの乗り物「巨大ギターの弦わたり」","裏の夜（ここだけの場所2つと、ボス2体）","ここだけの相手が5体（マッサージチェア・ゆげの大入道・こたつガニ・ヘッドスパグモ・羽毛の怪鳥）","称号でもらう衣装5つが、最初から使える"]],["月3,300円",["月1,100円と月550円のおまけを全部","＋ 月に1つ、ゲームへのリクエスト"]]];
+window.GH_PERKS=[["月550円",["ボス2体（子守唄オルゴール・夢くいバク）","布団ではない相手「まんぷく丼」","限定の着せかえ（服5つ・布団5つ・布団の目3つ）","ここだけの乗り物「設計図の紙飛行機」","限定の拾い物（5つ）と、その小ネタ","できあがりの画像に、金のふちと「★サポーター」の印"]],["月1,100円",["月550円のおまけを全部","眠らない塔（10体のボスと戦いながら登る塔。てっぺんにラスボス）","ここだけの乗り物「巨大ギターの弦わたり」","裏の夜（ここだけの場所2つと、ボス2体）","ここだけの相手が5体（マッサージチェア・ゆげの大入道・こたつガニ・ヘッドスパグモ・羽毛の怪鳥）","称号でもらう衣装5つが、最初から使える"]],["月3,300円",["月1,100円と月550円のおまけを全部","＋ 月に1つ、ゲームへのリクエスト"]]];
 </script>
 <script src="https://gunhana.com/gunhana-support.js" defer></script>
 <!-- アクセス解析ここから -->

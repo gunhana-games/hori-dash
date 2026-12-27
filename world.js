@@ -204,6 +204,34 @@ function ekiTex(word) {   // 駅名の板
   return tex(c);
 }
 
+// 灯りの、すじ（上が明るく、下へ消える）
+function beamTex() { const [c, g] = canvas(8, 128), gr = g.createLinearGradient(0, 0, 0, 128); gr.addColorStop(0, '#ffffff'); gr.addColorStop(1, '#000000'); g.fillStyle = gr; g.fillRect(0, 0, 8, 128); return tex(c); }
+// 原稿用紙の道（ます目と、まん中の折り目）
+function genkouTex() {
+  const [c, g] = canvas(512, 1024), r = rng(91); g.fillStyle = '#d9ccb0'; g.fillRect(0, 0, 512, 1024); noise(g, 512, 1024, 5000, 0.05, r);
+  g.strokeStyle = 'rgba(176,74,52,0.75)'; g.lineWidth = 3; for (let x = 0; x < 8; x++) { g.strokeRect(12 + x * 62, -4, 48, 1032); for (let y = 0; y < 21; y++) { g.beginPath(); g.moveTo(12 + x * 62, y * 51.2); g.lineTo(60 + x * 62, y * 51.2); g.stroke(); } }
+  const gr = g.createLinearGradient(0, 0, 512, 0); gr.addColorStop(0, 'rgba(60,30,10,0.35)'); gr.addColorStop(0.12, 'rgba(60,30,10,0)'); gr.addColorStop(0.88, 'rgba(60,30,10,0)'); gr.addColorStop(1, 'rgba(60,30,10,0.35)'); g.fillStyle = gr; g.fillRect(0, 0, 512, 1024);
+  return tex(c);
+}
+// 本の小口（紙の重なり）
+function pagesTex() { const [c, g] = canvas(128, 128), r = rng(92); g.fillStyle = '#e8dcc0'; g.fillRect(0, 0, 128, 128); for (let y = 0; y < 128; y += 2) { g.fillStyle = `rgba(110,80,40,${0.08 + r() * 0.3})`; g.fillRect(0, y, 128, 1); } return tex(c); }
+// 本棚の遠景（背表紙の列に、ところどころ灯り）
+function shelfTex(seed) {
+  const [c, g] = canvas(512, 512), [e, ge] = canvas(512, 512), r = rng(seed); g.fillStyle = '#160d08'; g.fillRect(0, 0, 512, 512); ge.fillStyle = '#000'; ge.fillRect(0, 0, 512, 512);
+  for (let y = 0; y < 5; y++) { let x = 8; while (x < 500) { if (r() < 0.07) { const w = 26 + r() * 20; g.fillStyle = '#ffd08a'; g.fillRect(x, y * 102 + 14, w, 80); ge.fillStyle = '#e8a050'; ge.fillRect(x, y * 102 + 14, w, 80); x += w + 6; continue; } const w = 9 + r() * 17, h = 58 + r() * 28; g.fillStyle = ['#5a1f24', '#1d3a4a', '#6a4a1c', '#24402c', '#3a2a50', '#7a6a50'][Math.floor(r() * 6)]; g.fillRect(x, y * 102 + 94 - h, w - 1.5, h); g.fillStyle = 'rgba(230,190,100,0.55)'; g.fillRect(x, y * 102 + 94 - h * 0.8, w - 1.5, 3); g.fillRect(x, y * 102 + 94 - h * 0.25, w - 1.5, 2); x += w; } g.fillStyle = '#4a2f1a'; g.fillRect(0, y * 102 + 94, 512, 9); }
+  return [tex(c), tex(e)];
+}
+// 配信の画面。何日目かと、起きている時間、折れ線
+function liveTex(day) {
+  const [c, g] = canvas(512, 288), r = rng(300 + day); const bg = g.createLinearGradient(0, 0, 0, 288); bg.addColorStop(0, '#0d1b30'); bg.addColorStop(1, '#10283c'); g.fillStyle = bg; g.fillRect(0, 0, 512, 288);
+  g.strokeStyle = 'rgba(140,200,220,0.16)'; g.lineWidth = 1; for (let i = 1; i < 8; i++) { g.beginPath(); g.moveTo(i * 64, 0); g.lineTo(i * 64, 288); g.stroke(); }
+  g.fillStyle = '#ff5a48'; g.beginPath(); g.arc(34, 36, 10, 0, TAU); g.fill();
+  g.fillStyle = '#eaf6ff'; g.textBaseline = 'middle'; g.textAlign = 'left'; g.font = '400 74px "FiDela","FiMaru",sans-serif'; g.fillText(day + '日目', 26, 104);
+  g.textAlign = 'right'; g.font = '400 40px "FiDela","FiMaru",sans-serif'; g.fillStyle = '#8fe0d8'; g.fillText((day * 24 - 24 + Math.floor(3 + r() * 18)) + '時間', 490, 40);
+  g.strokeStyle = '#8fe0d8'; g.lineWidth = 5; g.beginPath(); let y = 220; for (let x = 0; x <= 512; x += 16) { y += (r() - 0.5) * 34; y = Math.max(172, Math.min(270, y)); x ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); g.lineTo(512, 288); g.lineTo(0, 288); g.closePath(); g.fillStyle = 'rgba(143,224,216,0.14)'; g.fill();
+  return tex(c);
+}
+
 // ================================================================ 部品を集めて、質感ごとに1つにまとめる
 class Kit {
   constructor() { this.parts = new Map(); this.lamps = []; this.extra = []; }
@@ -285,6 +313,11 @@ export function makeWorld(renderer, signs) {
     sea: std({ color: 0x0a1c44, roughness: 0.16, metalness: 0.78, bumpMap: waveTex(), bumpScale: 4 }), poolMoon: pool(0xbcd2ff), hull: std({ color: 0xe8e4da, roughness: 0.6 }),
     // ギター工房
     gtr: [0xb5722e, 0x7a3b1c, 0xd9b06a, 0x23232b, 0xa32a22].map(c => std({ color: c, roughness: 0.28, metalness: 0.05 })), fret: std({ color: 0x2a1a10, roughness: 0.5 }), bulb: glow(0xffd9a0, 1.05),
+    // 本の街
+    genkou: std({ map: genkouTex(), color: 0xa89a88, roughness: 0.85 }), pages: std({ map: pagesTex(), color: 0xcfc4b0, roughness: 0.9 }), shelfwood: pbr('planks', 1, 1, { color: 0x7a5232, roughness: 0.6 }), gold: std({ color: 0xd6a648, roughness: 0.35, metalness: 0.7, emissive: 0x3a2608 }),
+    book: [0x7a2630, 0x1f4c60, 0x8a6224, 0x2c5a3c, 0x4c3a74, 0xa8967a].map(c => std({ color: c, roughness: 0.62, emissive: c, emissiveIntensity: 0.12 })), shiori: std({ color: 0xb83a2c, roughness: 0.7, side: THREE.DoubleSide, emissive: 0x3a0c06 }),
+    // 配信スタジオ
+    stage: std({ color: 0x2a3346, roughness: 0.34, metalness: 0.35 }), curtain: std({ color: 0x2c3a5c, roughness: 0.95 }), camBody: std({ color: 0x5c6472, roughness: 0.42, metalness: 0.35 }), lens: std({ color: 0x0a1430, roughness: 0.06, metalness: 0.7, emissive: 0x10205a, emissiveIntensity: 0.6 }), tally: glow(0xff3a2a, 1.05), soft: glow(0xfff0d8, 1.0), tape: std({ color: 0xd8a030, roughness: 0.8, emissive: 0x3a2400 }), beamL: new THREE.MeshBasicMaterial({ map: beamTex(), color: 0xcfe0ff, transparent: true, opacity: 0.075, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }), poolTeal: pool(0x5fd8d0),
     // 雲の上
     cloud: std({ color: 0xa9aee6, roughness: 1, emissive: 0x23285e, emissiveIntensity: 0.45, bumpMap: puffTex(), bumpScale: 3 }), star: glow(0xfff3b0, 1.05), ring: glow(0xbfd0ff, 0.9), woolFace: std({ color: 0x23202a, roughness: 0.8 }),
   };
@@ -620,6 +653,87 @@ export function makeWorld(renderer, signs) {
     return k.build();
   }
 
+  // ---------------------------------------------------------------- 本の街（本棚が、ビルのように並ぶ。本を書いていた頃）
+  const shelfFar = [1, 2].map(i => { const [t, e] = shelfTex(40 + i); return std({ map: t, emissiveMap: e, emissive: 0xffffff, emissiveIntensity: 1.1, roughness: 0.9 }); });
+  // 本1冊。w = 厚み（道の向き）、h = 高さ、d = 奥行き。背表紙が道を向く
+  const spine = (k, sx, x, y, z, w, h, d, m, lean = 0) => { const X = x + sx * d / 2; k.box(d, h, w, m, X, y + h / 2, z, 0, lean); k.box(d - 0.1, 0.03, w * 0.8, M.pages, X + sx * 0.02, y + h + 0.012, z, 0.6, lean); for (const q of [0.14, 0.2, 0.82]) k.box(0.02, 0.05, w * 0.92, M.gold, x - sx * 0.008, y + h * q, z + (q - 0.5) * h * Math.sin(lean), 0, lean); if (h > 1.5) k.box(0.02, h * 0.26, w * 0.5, M.pages, x - sx * 0.006, y + h * 0.52, z, 0, lean); };
+  const openBook = (k, x, y, z, s, m, ry = 0) => { for (const q of [-1, 1]) { const c = Math.cos(ry), n = Math.sin(ry), dx = q * 0.5 * s; k.box(s, 0.07 * s, 1.36 * s, m, x + dx * c, y + 0.09 * s, z - dx * n, 0, 0, ry, q * 0.16); k.box(s * 0.94, 0.2 * s, 1.26 * s, M.pages, x + dx * c * 0.98, y + 0.2 * s, z - dx * n * 0.98, 0.5, 0, ry, q * 0.16); } };
+  function hon(v) {
+    const k = new Kit(), r = rng(1400 + v), L = CHUNK, zc = -L / 2;
+    k.floor(HALF * 2 + 0.3, L, M.genkou, 0, 0, zc, HALF * 2 + 0.3, 13.2); for (const sx of [-1, 1]) k.floor(3.2, L, M.shelfwood, sx * (HALF + 1.7), -0.02, zc, 2.4, 2.4);
+    for (const sx of [-1, 1]) {
+      const x = sx * (HALF + 1.15), gap = v === 1 && sx > 0 || v === 2 && sx < 0 ? -11.6 : 0;   // 棚と棚の間の、せまい路地
+      const seg = gap ? [[-0.1, 9.4], [-13.7, 2.2]] : [[-0.1, L - 0.2]];
+      for (const [z0, len] of seg) {
+        const levels = 5 + ((v + (sx > 0 ? 1 : 0)) % 3), fh = 2.35;
+        for (let f = 0; f <= levels; f++) k.box(1.5, 0.16, len, M.shelfwood, x + sx * 0.55, 0.42 + f * fh, z0 - len / 2, 2);
+        k.box(0.14, levels * fh, len, M.darkwood, x + sx * 1.25, 0.42 + levels * fh / 2, z0 - len / 2); for (const e of [0, 1]) k.box(1.6, levels * fh + 0.5, 0.2, M.shelfwood, x + sx * 0.55, 0.3 + levels * fh / 2, z0 - e * len, 2);
+        for (let f = 0; f < levels; f++) {
+          const y = 0.5 + f * fh; let z = z0 - 0.2;
+          while (z > z0 - len + 0.45) {
+            const q = r(), left = z - (z0 - len) - 0.12;
+            if (q < 0.1 && left > 1.5) { k.box(0.06, 1.7, 1.15, M.bulb, x + sx * 0.9, y + 0.95, z - 0.62); for (const e of [0.05, 0.62, 1.2]) k.box(0.12, 1.8, 0.07, M.darkwood, x + sx * 0.84, y + 0.95, z - e); k.box(0.12, 0.07, 1.2, M.darkwood, x + sx * 0.84, y + 0.95, z - 0.62); if (!f) { k.pool(5, M.poolWarm, sx * (HALF - 0.7), 0.014, z - 0.6); k.lamp(sx * (HALF + 0.6), 1.7, z - 0.6, 0xffb868, 1); } z -= 1.3; continue; }   // 本の間の、灯りのついた窓
+            if (q < 0.2 && left > 1.9) { let yy = y; for (let i = 0, n = 2 + Math.floor(r() * 3); i < n; i++) { const h = 0.26 + r() * 0.2; k.box(1.0, h, 1.65 - r() * 0.3, M.book[Math.floor(r() * 6)], x + sx * 0.55, yy + h / 2, z - 0.9, 0, 0, (r() - 0.5) * 0.12); k.box(0.02, h * 0.3, 1.1, M.gold, x + sx * 0.04, yy + h / 2, z - 0.9); yy += h; } z -= 1.86; continue; }   // 横に積んだ本
+            const w = Math.min(left, 0.3 + r() * 0.42), h = 1.45 + r() * 0.62; if (w < 0.24) break; spine(k, sx, x + sx * r() * 0.12, y, z - w / 2, w, h, 0.95, M.book[Math.floor(r() * 6)], r() < 0.08 ? 0.09 : 0); z -= w + 0.025;
+          }
+        }
+        k.box(1.8, 0.35, len + 0.2, M.shelfwood, x + sx * 0.55, 0.42 + levels * fh + 0.2, z0 - len / 2, 2);
+      }
+      k.box(0.18, 0.2, L, M.shelfwood, sx * (HALF + 0.1), 0.1, zc, 2);
+      for (let i = 0; i < 2; i++) { const g = new THREE.BoxGeometry(9, 22 + r() * 14, 9), uv = g.attributes.uv; for (let j = 0; j < uv.count; j++) uv.setXY(j, uv.getX(j) * 1.4, uv.getY(j) * 3.4); k.push(g, shelfFar[i], sx * (HALF + 13 + r() * 12), 9, -r() * L, 0, (r() - 0.5) * 0.3); }
+      if (gap) { const bz = gap; k.pool(6, M.poolBlue, sx * (HALF + 0.4), 0.015, bz + 0.2); openBook(k, sx * (HALF + 1.9), 0.0, bz + 0.2, 0.8, M.book[1], 0.4); }
+    }
+    // しおりの旗（棚から棚へ張ったひもに、下がる）と、頭の上にかかる開いた本の橋
+    const fz = v === 1 ? -4 : -10; k.box(HALF * 2 + 2.4, 0.035, 0.035, M.rope, 0, 6.5, fz); for (let i = -3; i <= 3; i++) { k.box(0.32, 0.95 + (i & 1) * 0.3, 0.02, [M.shiori, M.book[1], M.gold][(i + 6) % 3], i * 0.98, 5.95, fz); }
+    if (v === 0) { for (const q of [-1, 1]) { k.box(4.7, 0.16, 3.0, M.book[0], q * 2.2, 8.35, -5, 0, 0, 0, -q * 0.2); k.box(4.4, 0.34, 2.8, M.pages, q * 2.15, 8.62, -5, 0.6, 0, 0, -q * 0.2); } }
+    // 机のランプの街灯
+    const lz = v === 2 ? -4 : -13, ls = v % 2 ? 1 : -1; k.cyl(0.24, 0.3, 0.1, M.gold, ls * (HALF + 0.42), 0.12, lz, 14); k.cyl(0.05, 0.06, 3.1, M.gold, ls * (HALF + 0.42), 1.6, lz, 8); k.box(0.9, 0.06, 0.06, M.gold, ls * (HALF + 0.05), 3.15, lz); k.cyl(0.2, 0.42, 0.34, M.book[3], ls * (HALF - 0.36), 3.05, lz, 16); k.ball(0.17, M.bulb, ls * (HALF - 0.36), 2.9, lz); k.pool(6, M.poolWarm, ls * (HALF - 1), 0.016, lz); k.lamp(ls * (HALF - 0.4), 2.8, lz, 0xffbe70, 1.1);
+    return k.build();
+  }
+
+  // ---------------------------------------------------------------- 配信スタジオ（カメラと照明に囲まれた、眠れない舞台。7日間の配信）
+  const live = [1, 3, 5, 7].map(d => { const m = new THREE.MeshBasicMaterial({ map: liveTex(d) }); m.userData.glow = true; return m; });
+  const camera3 = (k, x, y, z, s, face) => {   // 三脚のカメラ。face = レンズの向き（0 = 手前）
+    const c = Math.cos(face), n = Math.sin(face), P = (a, b) => [x + (a * c + b * n) * s, z + (b * c - a * n) * s], B = (w, h, d, m, a, yy, b, rx = 0) => { const [px, pz] = P(a, b); k.box(w * s, h * s, d * s, m, px, y + yy * s, pz, 0, rx, face); };
+    B(0.42, 0.44, 0.8, M.camBody, 0, 1.62, 0); B(0.5, 0.05, 0.5, M.steel, 0, 1.36, 0); B(0.16, 0.2, 0.34, M.camBody, 0.3, 1.78, -0.12); B(0.3, 0.12, 0.16, M.camBody, 0, 1.93, 0.1); B(0.09, 0.09, 0.05, M.tally, 0.13, 1.93, 0.2);
+    { const [px, pz] = P(0, 0.52), g = new THREE.CylinderGeometry(0.17 * s, 0.14 * s, 0.34 * s, 18).rotateX(Math.PI / 2).rotateY(face); k.push(g, M.black, px, y + 1.62 * s, pz); const [qx, qz] = P(0, 0.7), h = new THREE.CylinderGeometry(0.145 * s, 0.145 * s, 0.02, 18).rotateX(Math.PI / 2).rotateY(face); k.push(h, M.lens, qx, y + 1.62 * s, qz); }
+    for (let i = 0; i < 3; i++) { const a = i / 3 * TAU + face + 0.5, g = new THREE.CylinderGeometry(0.03 * s, 0.022 * s, 1.44 * s, 7); g.translate(0, -0.72 * s, 0); g.rotateX(-0.34); g.rotateY(a); k.push(g, M.steel, x, y + 1.36 * s, z); }
+  };
+  const softbox = (k, x, y, z, s, face, tilt = 0.25) => { const c = Math.cos(face), n = Math.sin(face); k.box(0.95 * s, 0.8 * s, 0.1 * s, M.camBody, x, y, z, 0, tilt, face); k.box(0.85 * s, 0.7 * s, 0.05 * s, M.soft, x + n * 0.06 * s, y - 0.02, z + c * 0.06 * s, 0, tilt, face); };
+  function studio(v) {
+    const k = new Kit(), r = rng(1500 + v), L = CHUNK, zc = -L / 2, H = 7.6, X = HALF + 0.9;
+    k.floor(HALF * 2 + 2, L, M.stage, 0, 0, zc, 4, 4);
+    for (const lx of [-1.05, 1.05]) for (let i = 0; i < 4; i++) k.box(0.07, 0.012, 1.7, M.tape, lx, 0.008, -i * 4 - 1.6);   // 床の、立ち位置のテープ
+    for (const sx of [-1, 1]) { k.box(0.1, 0.05, L, M.tube, sx * (HALF + 0.12), 0.05, zc); k.box(0.34, 0.14, L, M.camBody, sx * (HALF + 0.34), 0.05, zc); }
+    for (const sx of [-1, 1]) {
+      const x = sx * X, ry = -sx * Math.PI / 2, mode = (v + (sx > 0 ? 2 : 0)) % 4;
+      for (let i = 0; i < 20; i++) k.cyl(0.42, 0.42, H + 0.4, M.curtain, sx * (X + 1.35 + (i % 2) * 0.16), H / 2, -i * 0.8 - 0.4, 8);   // 幕のひだ
+      if (mode === 0 || mode === 2) {   // 大きな画面（何日目か）
+        const z = mode ? -10.5 : -5.5; k.box(0.24, 3.3, 5.7, M.camBody, x + sx * 0.5, 3.3, z); k.wall(5.4, 3.04, live[(v + (sx > 0 ? 1 : 0)) % 4], x + sx * 0.37, 3.3, z, ry); for (const e of [-2, 2]) k.box(0.14, 1.7, 0.14, M.steel, x + sx * 0.5, 0.85, z + e); k.pool(6.5, M.poolTeal, sx * (HALF - 0.8), 0.013, z, 1.2); k.lamp(sx * (HALF + 0.2), 2.8, z, 0x8fe0e0, 0.9);
+        camera3(k, x + sx * 0.05, 0.1, mode ? -2.4 : -13.2, 1.08, -sx * 1.05); camera3(k, x + sx * 0.2, 0.1, mode ? -5 : -10.9, 0.92, -sx * 1.25);
+      } else if (mode === 1) { for (let i = 0; i < 4; i++) camera3(k, x + sx * (i % 2) * 0.35, 0.1, -i * 3.9 - 2, 1 + (i % 2) * 0.28, -sx * (1.0 + r() * 0.3)); }   // 主人公を向いた、カメラの列
+      else {   // 照明の列と、機材のケース
+        for (const z of [-3, -8, -13]) { k.cyl(0.035, 0.045, 3.1, M.steel, x + sx * 0.1, 1.6, z, 8); softbox(k, x, 3.2, z, 1.25, -sx * 1.2); k.pool(5.6, M.poolWhite, sx * (HALF - 1), 0.013, z); } k.lamp(sx * (HALF + 0.2), 3, -8, 0xffe6c0, 1.1);
+        for (const z of [-5.5, -10.4]) { k.box(0.8, 0.7, 1.4, M.camBody, x + sx * 0.3, 0.42, z); for (const q of [0.08, 0.76]) k.box(0.83, 0.05, 1.43, M.steel, x + sx * 0.3, q + 0.02, z); k.box(0.6, 0.4, 0.9, M.stage, x + sx * 0.3, 0.98, z + 0.1); }
+      }
+    }
+    // 天井の骨組みと、道を照らす灯り
+    for (const tx of [-2.3, 2.3]) { for (const [a, b] of [[-0.18, 0], [0.18, 0], [0, 0.3]]) k.box(0.05, 0.05, L, M.steel, tx + a, H - 0.5 + b, zc); for (let i = 0; i < 16; i++) k.box(0.035, 0.42, 0.035, M.steel, tx + (i % 2 ? 0.09 : -0.09), H - 0.35, -i - 0.5, 0, i % 4 < 2 ? 0.6 : -0.6, 0, i % 2 ? 0.3 : -0.3); }
+    for (const z of [-4, -12]) { k.box(HALF * 2 + 3, 0.08, 0.08, M.steel, 0, H - 0.25, z); for (const sx of [-1, 1]) { const tx = sx * 2.3; k.cyl(0.17, 0.25, 0.44, M.camBody, tx, H - 0.82, z, 14, 0, sx * 0.25); k.cyl(0.2, 0.2, 0.03, M.soft, tx - sx * 0.05, H - 1.05, z, 14, 0, sx * 0.25); const b = new THREE.ConeGeometry(1.5, 5.9, 20, 1, true); k.push(b, M.beamL, tx - sx * 0.75, 3.55, z, 0, 0, sx * 0.25); k.pool(3.6, M.poolCool, tx - sx * 1.5, 0.015, z); } }
+    k.box(HALF * 2 + 6, 0.1, L, M.curtain, 0, H + 0.35, zc);
+    return k.build();
+  }
+  // この2つの場所の、よける物
+  const props = {}; const prop = (n, f) => { const k = new Kit(); f(k); const g = k.build(); g.traverse(o => { if (o.isMesh) o.castShadow = !o.material.transparent && !o.material.userData.glow; }); props[n] = g; };
+  prop('honzumi', k => { let y = 0; [[1.55, 0.36, 1.1, 0], [1.42, 0.3, 1.0, 2], [1.5, 0.42, 1.05, 1], [1.3, 0.28, 0.95, 4], [1.4, 0.38, 1.0, 3], [1.15, 0.3, 0.9, 5]].forEach(([w, h, d, m], i) => { const ry = [0.05, -0.12, 0.1, 0.22, -0.08, 0.3][i], x = [0, 0.06, -0.05, 0.05, -0.03, 0.04][i]; k.box(w, 0.05, d, M.book[m], x, y + 0.025, 0, 0, 0, ry); k.box(w, 0.05, d, M.book[m], x, y + h - 0.025, 0, 0, 0, ry); k.box(w - 0.1, h - 0.08, d - 0.1, M.pages, x, y + h / 2, -0.03, 0.4, 0, ry); k.box(w, h, 0.06, M.book[m], x + Math.sin(ry) * d * 0.48, y + h / 2, Math.cos(ry) * d * 0.48, 0, 0, ry); k.box(w * 0.5, h * 0.34, 0.02, M.gold, x + Math.sin(ry) * (d * 0.48 + 0.04), y + h / 2, Math.cos(ry) * (d * 0.48 + 0.04), 0, 0, ry); y += h; }); });
+  prop('tatehon', k => { for (const q of [-1, 1]) { k.box(1.0, 2.15, 0.08, M.book[q > 0 ? 0 : 0], q * 0.46, 1.08, -0.18, 0, 0, q * 0.5); k.box(0.92, 2.02, 0.16, M.pages, q * 0.42, 1.07, -0.3, 0.5, 0, q * 0.5); } k.box(0.16, 2.15, 0.1, M.book[0], 0, 1.08, 0.06); for (const y of [0.3, 0.42, 1.75]) k.box(0.18, 0.05, 0.12, M.gold, 0, y, 0.06); for (const q of [-1, 1]) { k.box(0.62, 0.05, 0.02, M.gold, q * 0.5, 1.9, -0.11, 0, 0, q * 0.5); k.box(0.62, 0.05, 0.02, M.gold, q * 0.5, 0.28, -0.11, 0, 0, q * 0.5); k.box(0.42, 0.62, 0.02, M.gold, q * 0.5, 1.12, -0.11, 0, 0, q * 0.5); } });
+  prop('hirakihon', k => { openBook(k, 0, 0.06, 0, 0.98, M.book[1]); k.box(0.16, 0.02, 1.5, M.shiori, 0.2, 0.42, 0.15); });
+  prop('hondana', k => { for (const y of [0.1, 1.05, 2.0]) k.box(3.7, 0.12, 0.62, M.shelfwood, 0, y, 0, 2); for (const x of [-1.8, 0, 1.8]) k.box(0.13, 2.1, 0.64, M.shelfwood, x, 1.05, 0, 2); k.box(3.7, 2.1, 0.05, M.darkwood, 0, 1.05, -0.28); const r = rng(5); for (let f = 0; f < 2; f++) for (let x = -1.7; x < 1.68;) { const w = 0.11 + r() * 0.14; if (Math.abs(x + w / 2) < 0.18) { x += 0.12; continue; } const h = 0.58 + r() * 0.22; k.box(w - 0.01, h, 0.44, M.book[Math.floor(r() * 6)], x + w / 2, 0.17 + f * 0.95 + h / 2, 0.03); k.box(w * 0.8, 0.025, 0.012, M.gold, x + w / 2, 0.17 + f * 0.95 + h * 0.8, 0.255); x += w; } });
+  prop('camera', k => { camera3(k, 0, 0, 0, 1.12, 0.12); k.box(0.5, 0.03, 0.5, M.tape, 0, 0.015, 0); });
+  prop('shomei', k => { k.cyl(0.05, 0.06, 1.6, M.steel, 0, 0.8, 0, 8); softbox(k, 0, 1.78, 0.02, 1.45, 0, 0.1); for (let i = 0; i < 3; i++) { const g = new THREE.CylinderGeometry(0.03, 0.03, 0.8, 6); g.translate(0, -0.4, 0); g.rotateX(-0.95); g.rotateY(i / 3 * TAU); k.push(g, M.steel, 0, 0.48, 0); } });
+  prop('kizai', k => { k.box(1.75, 0.58, 0.78, M.camBody, 0, 0.33, 0); for (const y of [0.06, 0.61]) k.box(1.8, 0.06, 0.83, M.steel, 0, y, 0); for (const x of [-0.88, 0, 0.88]) k.box(0.06, 0.6, 0.83, M.steel, x, 0.33, 0); for (const x of [-0.45, 0.45]) k.box(0.2, 0.12, 0.04, M.gold, x, 0.44, 0.4); });
+  prop('gamen', k => { k.box(3.75, 1.75, 0.18, M.camBody, 0, 1.22, 0); k.wall(3.5, 1.52, live[1], 0, 1.22, 0.1, 0); for (const x of [-1.3, 1.3]) { k.box(0.1, 0.5, 0.1, M.steel, x, 0.25, 0); k.box(0.12, 0.06, 0.7, M.steel, x, 0.03, 0); } });
+
   // ---------------------------------------------------------------- 空・月・雲
   const sky = new THREE.Mesh(new THREE.SphereGeometry(380, 32, 16), new THREE.MeshBasicMaterial({ side: THREE.BackSide, fog: false, depthWrite: false }));
   sky.renderOrder = -10;
@@ -647,9 +761,12 @@ export function makeWorld(renderer, signs) {
     // 眠らない塔
     { id: 'tou', name: '眠らない塔', indoor: true, m: 2, make: tou, variants: 4, fog: [0x0c0a20, 0.022], hemi: [0x8f88d8, 0x1c1424, 0.62], moon: [0xc8c0ff, 1.4], sky: 'dream', moonAt: [80, 60, -260, 80], exp: 1.05, floor: 'stone' },
     { id: 'choujou', name: '塔のてっぺん', m: 2, make: choujou, variants: 2, fog: [0x1a1244, 0.0085], hemi: [0xa098f0, 0x2a2250, 0.7], moon: [0xe8e0ff, 2.2], sky: 'dream', moonAt: [0, 60, -330, 200], exp: 1.05, floor: 'stone' },
+    // 7番目と8番目の夜（だれでも）
+    { id: 'hon', name: '本の街', make: hon, variants: 3, fog: [0x1a1020, 0.0165], hemi: [0xa890d8, 0x2a1a10, 0.62], moon: [0xd8ccff, 1.7], sky: 'deep', moonAt: [0, 70, -330, 120], exp: 1.05, floor: 'wood' },
+    { id: 'studio', name: '配信スタジオ', indoor: true, make: studio, variants: 4, fog: [0x080d18, 0.021], hemi: [0x9fc4e8, 0x141820, 0.62], moon: [0xdce8ff, 1.6], sky: 'night', moonAt: [70, 60, -260, 70], exp: 1.05, floor: 'stone' },
   ];
   // 区間の見本を先に全部作る
   for (const b of BIOMES) b.proto = Array.from({ length: b.variants }, (_, v) => b.make(v));
 
-  return { BIOMES, sky, SKY, moon, clouds, M };
+  return { BIOMES, sky, SKY, moon, clouds, M, props };
 }

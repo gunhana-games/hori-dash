@@ -3,6 +3,7 @@
 //   mash=連打で静電気 / gust=いびきの突風 / charge=突進をかべへ / notes=光った順にふむ / shuffle=本物さがし / rope=なわとび / shoot=空中戦 / lids=まぶた
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { makeFinal } from './final.js?v=139';
 const TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, k) => a + (b - a) * k, smooth = k => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); };
 
 export function makeBoss(X) {
@@ -109,16 +110,16 @@ export function makeBoss(X) {
 
   // ================================================================ 進め方
   const laneX = () => LANES.indexOf(LANES.reduce((a, x) => Math.abs(x - S.tx) < Math.abs(a - S.tx) ? x : a, LANES[0]));
-  const level = b => b.d.king ? 1 : Math.min(4, b.max - b.hp + (b.lv || 0));
+  const level = b => b.d.king ? (b.hp <= 3 ? 2 : 1) : Math.min(4, b.max - b.hp + (b.lv || 0));
   const add = (m, o) => { scene.add(o); m.objs.push(o); return o; };
   function clean(m) { for (const o of m.objs) scene.remove(o); m.objs = []; }
   function rest() { for (const o of TOOLS) o.visible = false; S.duel = ''; S.gauge = null; S.lidK = 0; S.fly = null; }
-  function begin(b) { rest(); b.m = null; b.wait = b.d.king ? 2.2 : 1.7; b.wd = null; b.y = 0; b.run = 1; b.place = null; b.list = b.d.moves.slice(); if (b.d.king) { b.list = b.d.moves.map(x => [rnd(), x]).sort((a, c) => a[0] - c[0]).slice(0, b.max - 1).map(x => x[1]); b.list.push('lids'); } }
-  function next(b) { const id = b.d.king ? b.list[clamp(b.max - b.hp, 0, b.list.length - 1)] : b.list[0]; b.m = { id, t: 0, p: '', pt: 0, objs: [], lv: level(b), n: 0, push: 0, pushT: 0 }; to(b.m, MV[id].first); X.hint('b_' + id); MV[id].start && MV[id].start(b, b.m); }
+  function begin(b) { rest(); b.m = null; b.wait = b.d.king ? 2.2 : 1.7; b.wd = null; b.y = 0; b.run = 1; b.place = null; b.list = b.d.moves.slice(); if (b.id === 'futon') FB.flipIn(b); else if (b.id === 'kage') FB.kageIn(b); if (b.d.king) { b.list = b.d.moves.map(x => [rnd(), x]).sort((a, c) => a[0] - c[0]).slice(0, b.max - 1).map(x => x[1]); b.list.push('lids'); } }
+  function next(b) { const id = b.d.king || b.d.seq ? b.list[clamp(b.max - b.hp, 0, b.list.length - 1)] : b.list[0]; b.m = { id, t: 0, p: '', pt: 0, objs: [], lv: level(b), n: 0, push: 0, pushT: 0 }; to(b.m, MV[id].first); X.hint('b_' + id); MV[id].start && MV[id].start(b, b.m); }
   const to = (m, p) => { m.p = p; m.pt = 0; };
   // 技の終わり。hit = 当てた
   function end(b, hit, wait) { const m = b.m; if (!m) return; MV[m.id].end && MV[m.id].end(b, m); clean(m); rest(); b.m = null; b.wd = null; b.y = 0; b.run = 1; b.wait = wait === undefined ? (hit ? 1.3 : 0.8) : wait; if (hit) X.bossHit(); }
-  function tick(b, dt) { if (!b.m) { b.wait -= dt; if (b.wait <= 0) next(b); return; } const m = b.m; m.t += dt; m.pt += dt; MV[m.id].tick(b, m, dt); }
+  function tick(b, dt) { if (FB.pre(b, dt)) return; if (!b.m) { b.wait -= dt; if (b.wait <= 0) next(b); return; } const m = b.m; m.t += dt; m.pt += dt; MV[m.id].tick(b, m, dt); }
   function stop(b) { if (b && b.m) clean(b.m); if (b) b.m = null; rest(); }
   const heroP = (y = 1.2) => W2.set(S.x, S.y + y, -S.z);
   const power = () => (S.pw && S.pw.mash ? 1.5 : 1);
@@ -126,7 +127,7 @@ export function makeBoss(X) {
   function press(d) {
     const b = S.boss, m = b && b.m; if (!m || (S.duel !== 'mash' && S.duel !== 'lids')) return false;
     const alt = d !== m.last; m.last = d; m.n += (alt ? 1 : 0.25) * power(); m.push = d; m.pushT = 1; S.mashNext = -d; X.buzz(8);
-    if (m.id === 'mash') { X.burst(W.set(S.x + d * 0.6, 1.2 + rnd(), -(S.z + 1.0)), 0x9fdcff, alt ? 7 : 2, 3.4, 2.5, 5); snd('shift', 0, 1.1 + m.n * 0.03); }
+    if (m.id === 'mash' || m.id === 'oshi') { X.burst(W.set(S.x + d * 0.6, 1.2 + rnd(), -(S.z + 1.0)), 0x9fdcff, alt ? 7 : 2, 3.4, 2.5, 5); snd('shift', 0, 1.1 + m.n * 0.03); }
     else { m.k = Math.max(0, m.k - 0.062 * (alt ? 1 : 0.25) * power()); snd('shift2', 0, 0.8 + m.n * 0.02); }
     return true;
   }
@@ -153,7 +154,7 @@ export function makeBoss(X) {
   // ---- いびきグマ: 息をすう → 石の柱のかげで突風をしのぐ → 鼻ちょうちんを、とんで割る ----
   MV.gust = {
     first: 'in',
-    start(b, m) { b.wd = 13; m.blows = m.lv >= 3 ? 2 : 1; MV.gust.setup(b, m); },
+    start(b, m) { b.wd = 13; m.blows = 1 + Math.min(m.lv, 2); MV.gust.setup(b, m); },
     setup(b, m) { for (const c of m.cov || []) if (c.o) scene.remove(c.o); m.in = m.blown ? 1.5 : 2.1; m.safe = Math.floor(rnd() * 3); if (m.safe === laneX()) m.safe = (m.safe + 1 + Math.floor(rnd() * 2)) % 3; const z = S.z + S.speed * m.in + 1.9; m.cov = [0, 1, 2].filter(l => l === m.safe || m.lv >= (l === (m.safe + 1) % 3 ? 1 : 2)).map(l => { const o = add(m, models[l === m.safe ? 'hashira' : 'shojiban'].clone()); o.position.set(LANES[l], 0, -z); return { l, o, z, solid: l === m.safe }; }); snd('yawn', 0, 0.62); },
     tick(b, m, dt) {
       const bz = W2.set(b.x, 0, 0);
@@ -178,7 +179,7 @@ export function makeBoss(X) {
     start(b, m) { m.x = b.x; m.d0 = b.dist; b.place = true; m.tries = 0; snd('sheep', 0, 0.7); },
     tick(b, m, dt) {
       const o = b.o;
-      if (m.p === 'leap') { const k = Math.min(1, m.pt / 0.75); b.x = lerp(m.x, S.x, k); b.dist = lerp(m.d0, -8, k); b.py = Math.sin(k * Math.PI) * 6.5; b.ry = Math.PI * smooth(k); if (k >= 1) { to(m, 'aim'); const T = m.T = 3.1 - Math.min(m.lv, 3) * 0.2, z = S.z + S.speed * T, w = Math.floor(rnd() * 3); m.wall = [w]; if (m.lv >= 1) m.wall.push((w + 1 + Math.floor(rnd() * 2)) % 3); m.wz = z; m.ob = m.wall.map(l => X.addOb('iwa', LANES[l], z)); m.lock = -1; m.beat = 0; } return; }
+      if (m.p === 'leap') { const k = Math.min(1, m.pt / 0.75); b.x = lerp(m.x, S.x, k); b.dist = lerp(m.d0, -8, k); b.py = Math.sin(k * Math.PI) * 6.5; b.ry = Math.PI * smooth(k); if (k >= 1) { to(m, 'aim'); const T = m.T = 3.1 - Math.min(m.lv, 3) * 0.2, z = S.z + S.speed * T, w = Math.floor(rnd() * 3); m.wall = [w]; if (m.lv >= 1) m.wall.push((w + 1 + Math.floor(rnd() * 2)) % 3); m.wz = z; m.ob = m.wall.map(l => X.addOb('iwa', LANES[l], z)); m.lock = -1; m.beat = 0; for (const s of [[], [0.95], [0.72, 1.5]][Math.min(m.lv, 2)]) for (const x of LANES) X.addOb('kedama', x, S.z + S.speed * s);   /* 2回目からは、ねらわれている間に、毛玉の列もとびこえる */ } return; }
       if (m.p === 'aim') {   // T-0.45 秒で主人公に届く。その 0.6 秒前に、ねらいが決まる
         const tHit = m.T - 0.45, tl = tHit - (0.62 - Math.min(m.lv, 3) * 0.04); strip.visible = true;
         if (m.lock < 0) { m.lx = m.lx === undefined ? S.x : m.lx + (S.x - m.lx) * Math.min(1, dt * 12); b.x = m.lx; b.dist = -8; b.py = Math.abs(Math.sin(m.t * 16)) * 0.35; strip.material.color.setHex(0xff3a2a); strip.material.opacity = 0.45 + 0.35 * Math.sin(m.t * (12 + m.pt * 8)); if ((m.beat -= dt) <= 0) { m.beat = 0.3 - m.pt * 0.06; snd('poff', 0, 0.6); X.shake(0.08 + m.pt * 0.05); } if (m.pt >= tl) { m.lock = laneX(); snd('sheep', 0, 0.8); window.UI && window.UI.warn(m.lock, 'sheep'); } }
@@ -198,7 +199,7 @@ export function makeBoss(X) {
   // ---- 子守唄オルゴール: 光った道の順番をおぼえて、同じ順にふむ ----
   MV.notes = {
     first: 'show',
-    start(b, m) { b.wd = 13; b.tx = 0; const n = 3 + Math.min(m.lv, 3); m.seq = []; for (let i = 0; i < n; i++) { let l; do l = Math.floor(rnd() * 3); while (i && l === m.seq[i - 1] && (rnd() < 0.75 || m.seq[i - 2] === l)); m.seq.push(l); } m.pan = [0, 1, 2].map(l => add(m, tile(l, 1.9))); m.i = -1; m.beat = 0.62 - Math.min(m.lv, 3) * 0.05; },
+    start(b, m) { b.wd = 13; b.tx = 0; const n = [3, 5, 6, 7][Math.min(m.lv, 3)]; m.seq = []; for (let i = 0; i < n; i++) { let l; do l = Math.floor(rnd() * 3); while (i && l === m.seq[i - 1] && (rnd() < 0.75 || m.seq[i - 2] === l)); m.seq.push(l); } m.pan = [0, 1, 2].map(l => add(m, tile(l, 1.9))); m.i = -1; m.beat = 0.62 - Math.min(m.lv, 3) * 0.05; },
     tick(b, m, dt) {
       if (m.p === 'show') {   // お手本
         const u = (m.pt - 0.5) / m.beat, i = Math.floor(u); m.pan.forEach((p, l) => { p.visible = true; p.position.z = -(S.z + 7.5); p.scale.set(1.9, 1, 3.2); const on = i >= 0 && i < m.seq.length && m.seq[i] === l && u - i < 0.72; p.material.opacity = on ? 1 : 0.16; });
@@ -219,7 +220,7 @@ export function makeBoss(X) {
   // ---- 夢くいバク: 3体に分かれて、入れかわる。目で追って、本物に体当たり ----
   MV.shuffle = {
     first: 'split',
-    start(b, m) { b.place = true; m.real = 1; m.pos = [0, 1, 2]; m.x = LANES.slice(); m.z = [0, 0, 0]; m.d0 = b.dist; m.x0 = b.x; m.fake = [0, 2].map(() => add(m, copyOf(b.o))); m.fake.forEach(f => { f.visible = false; }); m.left = 3 + Math.min(m.lv, 3) * 2; m.time = 0.46 - Math.min(m.lv, 3) * 0.05; m.sw = null; b.ry = 0; b.py = 0; },
+    start(b, m) { b.place = true; m.real = 1; m.pos = [0, 1, 2]; m.x = LANES.slice(); m.z = [0, 0, 0]; m.d0 = b.dist; m.x0 = b.x; m.fake = [0, 2].map(() => add(m, copyOf(b.o))); m.fake.forEach(f => { f.visible = false; }); m.left = [3, 6, 8, 9][Math.min(m.lv, 3)]; m.time = 0.46 - Math.min(m.lv, 3) * 0.05; m.sw = null; b.ry = 0; b.py = 0; },
     tick(b, m, dt) {
       const all = [m.fake[0], b.o, m.fake[1]], sc = CFG.bossSize * (b.d.king ? 0.62 : 0.78);
       if (m.p === 'split') { const k = smooth(m.pt / 0.5); b.dist = lerp(m.d0, 10, k); b.x = lerp(m.x0, 0, k); m.k = smooth((m.pt - 0.6) / 0.3); if (m.pt > 0.6 && !m.pf) { m.pf = 1; for (const f of m.fake) f.visible = true; X.burst(W.set(0, 1.6, -(S.z + 10)), 0xd8b8ff, 40, 7, 3, 4); snd('poff'); snd('micro'); } if (m.pt > 1.35) to(m, 'mix'); }
@@ -237,9 +238,9 @@ export function makeBoss(X) {
   // ---- こたつ大将: コードのなわとび。最後に、コンセントを引きぬく ----
   MV.rope = {
     first: 'set',
-    start(b, m) { b.wd = 9; b.tx = 0; m.a = Math.PI * 0.9; m.cnt = 0; m.need = 4 + Math.min(m.lv, 3); m.k = 0; holders.forEach(h => { h.visible = true; }); snd('boyon'); },
+    start(b, m) { b.wd = 9; b.tx = 0; m.a = Math.PI * 0.9; m.cnt = 0; m.need = 4 + Math.min(m.lv, 3) * 2; m.k = 0; holders.forEach(h => { h.visible = true; }); snd('boyon'); },
     tick(b, m, dt) {
-      const P = m.lv >= 2 && m.cnt % 3 === 2 ? 0.86 : 1.22 - Math.min(m.lv, 3) * 0.07, R = 1.5;
+      const P = m.lv >= 1 && m.cnt % 3 === 2 ? 0.86 : 1.22 - Math.min(m.lv, 3) * 0.07, R = 1.5;
       m.k = Math.min(1, m.k + dt * 2.2); holders.forEach((h, i) => { const sx = i ? 1 : -1; h.position.set(sx * lerp(6, 3.05, smooth(m.k)), Math.abs(Math.sin(m.t * 6)) * 0.12, -S.z - 0.2); h.rotation.y = Math.PI * 0 + sx * -0.5; });
       const shape = (a, slack = 1) => ropeShape((u, o) => { const s = Math.sin(u * Math.PI), q = Math.pow(s, 0.55); o.set(lerp(-2.75, 2.75, u) * smooth(m.k), Math.max(0.06, 1.45 - Math.cos(a) * R * q * slack), -S.z - Math.sin(a) * 2.5 * q * slack); });
       if (m.p === 'set') { shape(m.a); if (m.pt > 0.9) to(m, 'spin'); }
@@ -297,6 +298,9 @@ export function makeBoss(X) {
     end(b) { b.wd = null; },
   };
 
+  // 最後のボス・裏ボス・エンディング（final.js）
+  const FB = makeFinal(X, { MV, to, std, lit, box, ball, cyl, put, cv, end, laneX, snd, clear, add }); TOOLS.push(...FB.tools);
+
   // ================================================================ ボスの体の動き（種類ごとの、しぐさ）
   function act(b, dt) {
     const u = b.o.userData, t = b.t;
@@ -308,7 +312,7 @@ export function makeBoss(X) {
   }
   // 主人公の姿（連打・空を飛ぶ・突風）。main.js の姿の計算のあとに呼ぶ
   function pose(hero, H, dt, applyPose) {
-    const b = S.boss, m = b && b.m; if (S.mode !== 'play') return;
+    const b = S.boss, m = b && b.m; if (S.mode !== 'play') return; if (b.id === 'kage' && !(b.dead > 0)) FB.mimic(hero, b); if (b.id === 'futon' && b.dead > 0) return FB.holdPose(hero, H, b);
     if (m && m.pushT > 0) m.pushT = Math.max(0, m.pushT - dt * 7);
     if (S.duel === 'mash' && m) { const p = (m.push || 0) * smooth(m.pushT); hero.position.x += p * 0.42; hero.rotation.set(0.1, -p * 0.35, -p * 0.16); H.body.rotation.set(0.5, 0, 0); for (const s of ['L', 'R']) { H['arm' + s].rotation.set(-1.75 - p * (s === 'L' ? 0.35 : -0.35), 0, 0); H['elbow' + s].rotation.set(-0.25, 0, 0); } b.o.position.x += p * 0.3; b.o.rotation.z -= p * 0.09; b.o.rotation.y -= p * 0.12; }
     else if (S.duel === 'lids' && m) { const p = (m.push || 0) * smooth(m.pushT); hero.rotation.set(-0.1, 0, -p * 0.14); H.body.rotation.set(-0.1, 0, 0); for (const s of ['L', 'R']) { H['arm' + s].rotation.set(-2.7 + p * (s === 'L' ? 0.25 : -0.25), 0, 0); H['elbow' + s].rotation.set(-0.35, 0, 0); } }
@@ -316,5 +320,5 @@ export function makeBoss(X) {
     else if (m && m.id === 'gust' && m.p === 'blow') { hero.rotation.x = 0.28; H.body.rotation.x += 0.25; for (const s of ['L', 'R']) { H['arm' + s].rotation.set(-1.5, 0, s === 'L' ? 0.2 : -0.2); H['elbow' + s].rotation.set(-1.5, 0, 0); } if (m.hit) { hero.position.z += Math.sin(clamp((m.pt - 0.3) * 2, 0, 1) * Math.PI) * 1.4; hero.rotation.x = -0.6; } }
   }
   function flyPose(hero, H, t) { const f = clamp(S.flyV || 0, -1, 1); hero.rotation.x = -1.12 + f * 0.35; hero.position.y += 0.75; H.body.rotation.set(-0.1, 0, 0); H.head.rotation.set(-0.85, 0, 0); H.hips.rotation.y = 0; for (const s of ['L', 'R']) { const q = s === 'L' ? 1 : -1; H['arm' + s].rotation.set(s === 'R' ? -2.95 : 0.35, 0, s === 'R' ? 0.1 : -0.25); H['elbow' + s].rotation.set(-0.08, 0, 0); H['leg' + s].rotation.set(0.12 + Math.sin(t * 9) * 0.12 * q, 0, 0); H['knee' + s].rotation.set(0.25, 0, 0); } }
-  return { begin, tick, stop, press, act, pose, flyPose, MV, NAMES, TOOLS, bolt, end: hit => S.boss && end(S.boss, hit) };
+  return { FB, begin, tick, stop, press, act, pose, flyPose, MV, NAMES, TOOLS, bolt, end: hit => S.boss && end(S.boss, hit) };
 }

@@ -52,7 +52,8 @@
       show($('sTitle'), false); show($('sResult'), false); show($('hud'), true); show($('bPause'), true); padShow();
       stage.classList.remove('shut', 'slowshut');
       lastScore = -1; lastGap = -1; lastMul = ''; runSeen = {}; res = null; cardBlob = null; $('caption').classList.remove('on'); $('dawn').classList.remove('on'); $('clear').classList.remove('on');
-      if (faceFor !== wearId()) { try { $('cutin').firstElementChild.style.backgroundImage = 'url(' + G().faceShot(820, 250).toDataURL('image/jpeg', 0.85) + ')'; $('clMe').style.backgroundImage = 'url(' + G().faceShot(120, 120, 17).toDataURL('image/jpeg', 0.85) + ')'; faceFor = wearId(); } catch (e) { } }   /* 服を変えた時だけ撮り直す */
+      const cutW = Math.round(250 * Math.min(9, Math.max(3.28, $('gl').clientWidth / (stage.clientHeight * 0.21) * 1.06))), faceId = wearId() + cutW;
+      if (faceFor !== faceId) { try { $('cutin').firstElementChild.style.backgroundImage = 'url(' + G().faceShot(cutW, 250).toDataURL('image/jpeg', 0.85) + ')'; $('clMe').style.backgroundImage = 'url(' + G().faceShot(120, 120, 17).toDataURL('image/jpeg', 0.85) + ')'; faceFor = faceId; } catch (e) { } }   /* 服を変えた時だけ撮り直す */
       G().start(lastTower); window.SND && window.SND.unlock(); window.SND && window.SND.music('play'); SND('start');
       try { window.ghTrack && window.ghTrack('game_start'); } catch (e) { }
     },
@@ -123,7 +124,7 @@
     // 1コマごと（遊んでいる時の表示）
     tick(S, dt) {
       // 連打・空を飛ぶ間のボタンと、ためる棒、まぶた。変わった時だけ書く
-      { const du = S.mode === 'play' ? S.duel || '' : '', mash = du === 'mash' || du === 'lids', k = du + (mash ? S.mashNext : ''); if (k !== lastDu) { if (!k !== !lastDu) { lastDu = k; padShow(); } lastDu = k; const p = $('pad'); p.classList.toggle('mash', mash); p.classList.toggle('fly', du === 'fly'); stage.classList.toggle('flying', du === 'fly'); stage.classList.toggle('mashing', mash); for (const b of p.querySelectorAll('[data-d]')) b.classList.toggle('go', mash && +b.dataset.d === S.mashNext); }
+      { const du = S.mode === 'play' ? S.duel || '' : '', mash = du === 'mash' || du === 'lids', k = du + (mash ? S.mashNext : ''); if (k !== lastDu) { if (!k !== !lastDu) { lastDu = k; padShow(); } lastDu = k; const p = $('pad'); p.classList.toggle('mash', mash); p.classList.toggle('fly', du === 'fly'); p.classList.toggle('glide', du === 'glide'); stage.classList.toggle('gliding', du === 'glide'); stage.classList.toggle('flying', du === 'fly'); stage.classList.toggle('mashing', mash); for (const b of p.querySelectorAll('[data-d]')) b.classList.toggle('go', mash && +b.dataset.d === S.mashNext); }
         const ga = S.mode === 'play' && S.gauge !== null && S.gauge !== undefined ? Math.round(Math.min(1, S.gauge) * 100) : -1; if (ga !== lastGa) { lastGa = ga; $('gauge').classList.toggle('on', ga >= 0); if (ga >= 0) $('gauge').firstElementChild.style.transform = 'scaleX(' + ga / 100 + ')'; }
         const li = Math.round((S.lidK || 0) * 200) / 2; if (li !== lastLi) { lastLi = li; for (const [id, s] of [['duT', -1], ['duB', 1]]) { const e = $(id); e.style.visibility = li > 0 ? 'visible' : 'hidden'; e.style.transform = 'translateY(' + s * (100 - li) + '%)'; } } }
       { const c = S.mode === 'play' && S.dawn > 0; if (c !== lastClear) { lastClear = c; stage.classList.toggle('clearing', c); if (c) $('caption').classList.remove('on'); } }   /* 夜をクリアした場面では、遊ぶための表示をしまう */
@@ -152,6 +153,7 @@
       const g = S.mode !== 'play' || S.dawn > 0 ? '' : S.guide < window.GUIDE.length ? window.GUIDE[S.guide][COARSE ? 1 : 2] : S.hintT > 0 ? S.hintText : '';
       if (g !== guideShown) { guideShown = g; const e = $('guide'); if (g) e.textContent = g; e.classList.toggle('on', !!g); }
       if (capT > 0) { capT -= dt; if (capT <= 0) $('caption').classList.remove('on'); }
+      if (window.SND && window.SND.scene && (S.mode === 'play' || S.mode === 'intro')) { const q = G().music(); window.SND.scene(q[0], q[1]); }
       window.SND && window.SND.run && window.SND.run(S.mode === 'play' && !S.air, dg);
       window.SND && window.SND.tension && window.SND.tension(S.mode === 'play' && S.dawn <= 0 ? dg : 0);
     },
@@ -424,8 +426,8 @@
     $('sTitle').addEventListener('click', startTap);
     addEventListener('keydown', e => { if ((e.code === 'Space' || e.code === 'Enter') && !$('sTitle').classList.contains('hide') && !(e.target.closest && e.target.closest('input,button,a')) && $('sBook').classList.contains('hide') && $('sDress').classList.contains('hide') && $('sTower').classList.contains('hide')) tryStart(); else if ((e.code === 'ArrowLeft' || e.code === 'ArrowRight') && !$('sTitle').classList.contains('hide') && $('sBook').classList.contains('hide') && $('sDress').classList.contains('hide') && $('sTower').classList.contains('hide')) { SND('click'); stepFoe(e.code === 'ArrowLeft' ? -1 : 1); } else if (e.code === 'Escape') { if (!$('sBook').classList.contains('hide') || !$('sDress').classList.contains('hide')) { const wasDress = !$('sDress').classList.contains('hide'); show($('sBook'), false); show($('sDress'), false); if (wasDress) closeDress(); } else UI.pause($('sPause').classList.contains('hide')); } });
     for (const b of document.querySelectorAll('#pad button')) {   // 押した瞬間に動く（はなすのを待たない）。手すりの間は、押している長さもきく
-      const d = +b.dataset.d, v = +b.dataset.v;
-      b.addEventListener('pointerdown', e => { e.preventDefault(); if (v) G().lift(v); else { G().steer(d); G().hold(d, true); } b.classList.add('on'); }); for (const t of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(t, () => { if (d) G().hold(d, false); b.classList.remove('on'); }); b.addEventListener('contextmenu', e => e.preventDefault());
+      const d = +b.dataset.d, v = +b.dataset.v, u = b.dataset.u;
+      b.addEventListener('pointerdown', e => { e.preventDefault(); if (u) G().up(true); else if (v) G().lift(v); else { G().steer(d); G().hold(d, true); } b.classList.add('on'); }); for (const t of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(t, () => { if (u) G().up(false); else if (d) G().hold(d, false); b.classList.remove('on'); }); b.addEventListener('contextmenu', e => e.preventDefault());
     }
     $('bPad').onclick = () => { SND('click'); G().save.noPad = !G().save.noPad; G().keep && G().keep(); padShow(); };
     $('bPause').onclick = () => { SND('click'); UI.pause(true); };

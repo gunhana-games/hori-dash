@@ -130,6 +130,8 @@ export function makeBoss(X) {
     else { m.k = Math.max(0, m.k - 0.062 * (alt ? 1 : 0.25) * power()); snd('shift2', 0, 0.8 + m.n * 0.02); }
     return true;
   }
+  // 投げた物が、まだ前に残っていないか（操作を止める技は、全部通りすぎてから始める）
+  const clear = () => !S.obs.some(o => !o.done && !o.fly && o.z > S.z - 1.2 && o.z < S.z + S.speed * 7);
   const MV = {};
 
   // ---- 大まくら: まくらをよけてから、とっ組み合い。左右にこすって、静電気をためる ----
@@ -137,10 +139,10 @@ export function makeBoss(X) {
     first: 'throw',
     start(b, m) { m.need = 13 + m.lv * 2; m.n = (b.keep || 0) * m.need; if (b.d.king) to(m, 'close'); else { b.wave = b.wave || 0; X.wave(b, m.lv); } },
     tick(b, m, dt) {
-      if (m.p === 'throw') { X.throwQ(b); if (!b.q.length && !S.ents.length && m.pt > 0.8) { to(m, 'close'); snd('whoosh'); } }
-      else if (m.p === 'close') { b.wd = 2.7; b.tx = 0; S.tx = 0; if (m.pt > 0.5) { to(m, 'rub'); S.duel = 'mash'; S.mashNext = -1; snd('boyon'); X.shake(0.3); } }
+      if (m.p === 'throw') { X.throwQ(b); if (!b.q.length && !S.ents.length && m.pt > 0.8 && clear()) { to(m, 'close'); snd('whoosh'); } }
+      else if (m.p === 'close') { if (m.hx === undefined) { if (!clear()) return; m.hx = LANES[laneX()]; } b.wd = 2.7; b.tx = S.tx = m.hx;   /* 真ん中へは動かさない。ボスのほうが、主人公のいる道へ来る */ if (m.pt > 0.5) { to(m, 'rub'); S.duel = 'mash'; S.mashNext = -1; snd('boyon'); X.shake(0.3); } }
       else if (m.p === 'rub') {
-        S.tx = 0; m.n = Math.max(0, m.n - dt * 0.7); S.gauge = Math.min(1, m.n / m.need); const k = S.gauge;
+        S.tx = m.hx; m.n = Math.max(0, m.n - dt * 0.7); S.gauge = Math.min(1, m.n / m.need); const k = S.gauge;
         if (rnd() < dt * (6 + k * 34)) { const a = rnd() * TAU; bolt(heroP(1.2 + rnd() * 0.6), W.set(b.x + Math.cos(a) * 1.7, 1.6 + Math.sin(a) * 1.2, -(S.z + b.dist) + 0.8), 0.02 + k * 0.05, 0.35); m.bt = 0.06; } else if ((m.bt -= dt) <= 0) boltM.visible = false;
         if (m.n >= m.need) { b.keep = 0; S.duel = ''; to(m, 'zap'); b.wd = 8; X.flash('good'); X.shake(0.5); snd('boom', 0, 1.5); snd('best', 0, 1.3); }
         else if (m.pt > 5.4 - Math.min(m.lv, 3) * 0.25) { b.keep = Math.min(0.5, k * 0.6); X.hurt(3.0); snd('poff'); return end(b, false, 1.0); }   // 間に合わなくても、ためた分の一部は次に残る
@@ -261,6 +263,7 @@ export function makeBoss(X) {
     first: 'up',
     start(b, m) { S.fly = { rows: [1.0, 3.1], r: 0 }; S.duel = 'fly'; b.wd = 15; m.need = 15 + m.lv * 2; m.cool = 0; m.star = 1.2; m.mv = 1.2; m.stars = []; shots.visible = true; for (const s of shotD) s.on = 0; X.ring(W.set(S.x, 0, -S.z), 0xbfd0ff, 0.4, 4, 0.5); snd('dash', 0.9); },
     tick(b, m, dt) {
+      if (!S.fly) { S.fly = { rows: [1.0, 3.1], r: 0 }; S.duel = 'fly'; }   // ほかの仕掛けの終わりに、空から下ろされていたら、もどす
       b.y = b.d.sky ? 0.2 : 0.6; if (m.p === 'up') { if (m.pt > 0.6) to(m, 'war'); return; }
       const lv = level(b);
       if ((m.mv -= dt) <= 0) { m.mv = 1.9 - lv * 0.15; b.tx = LANES[Math.floor(rnd() * 3)]; }
@@ -284,7 +287,7 @@ export function makeBoss(X) {
     first: 'look',
     start(b, m) { b.wd = 7; b.tx = 0; m.need = 26; m.k = 0; snd('yawn', 0, 0.5); },
     tick(b, m, dt) {
-      S.tx = 0; if (m.p === 'look') { S.lidK = 0.12 * smooth(m.pt / 0.8); if (m.pt > 1) { to(m, 'push'); S.duel = 'lids'; S.mashNext = -1; m.k = 0.35; X.shake(0.3); } }
+      if (m.hx === undefined) { if (!clear()) { m.pt = 0; return; } m.hx = LANES[laneX()]; } S.tx = b.tx = m.hx; if (m.p === 'look') { S.lidK = 0.12 * smooth(m.pt / 0.8); if (m.pt > 1) { to(m, 'push'); S.duel = 'lids'; S.mashNext = -1; m.k = 0.35; X.shake(0.3); } }
       else if (m.p === 'push') {
         m.k = Math.min(1, m.k + dt * (0.2 + 0.09 * smooth(m.pt / 4))); m.n = Math.max(0, m.n - dt * 0.5); const q = Math.min(1, m.n / m.need); S.gauge = q; S.lidK = clamp(m.k * (1 - q * 0.35), 0, 1); if (rnd() < dt * 2) snd('heart', 1);
         if (m.k >= 1) { X.hurt(3.6); m.k = 0.45; m.n *= 0.6; snd('snore'); }

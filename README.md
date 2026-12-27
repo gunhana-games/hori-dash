@@ -36,6 +36,7 @@
 | `sound.js` / `audio.js` | 音を鳴らす仕組み / 効果音をまとめた物（道具が作る） |
 | `font.js` | 使う字だけにしぼった書体（道具が作る） |
 | `assets/` | 立体のモデル（`.glb`）、題字の画像、BGM |
+| `rides.js` | 月額メンバーの乗り物（紙飛行機・弦わたり） |
 | `lib/` | three.js 0.187.0 |
 
 ## 素材
@@ -48,7 +49,8 @@
 | 効果音（拾う音、布団、いびき、ひつじ、目覚まし、柱時計、にわとり、すずめ、風鈴、足音、食器、シャッター、ボスの大爆発など） | 効果音ラボ | 商用無料・クレジット表記不要。素材そのものの再配布と、音のファイルへの直リンクは禁止 | https://soundeffect-lab.info/ |
 | 効果音（ボタン、決定、エラー、受け止める音） | Kenney | CC0 | https://kenney.nl/assets/interface-sounds |
 | BGM（最初の画面・結果）「4 Music Box Tracks」より cute tune | Aureolus_Omicron | CC0 | https://opengameart.org/content/4-music-box-tracks |
-| BGM（走っている間）「The Hunt」 | Sudocolon | CC0 | https://opengameart.org/content/the-hunt |
+| BGM（走っている間。場所8つ・塔・ボス・大王・乗り物・夜明けの13曲、`assets/music/`） | 自作 | 自作 | 音楽生成AI「ACE-Step 1.5」（MIT）を、自分のパソコンで動かして作った |
+| 弦わたりのギターの音「Spanish Classical Guitar」 | FreePats project | CC0 | https://freepats.zenvoid.org/Guitar/acoustic-guitar.html |
 | 布団のうなり声・ほえ声「Big scary troll sounds」 | Darsycho | CC0 | https://opengameart.org/content/big-scary-troll-sounds |
 | 心臓の音「Heartbeat sounds」 | bart | CC0 | https://opengameart.org/content/heartbeat-sounds |
 | 横へ移る時の風切り「Swishes Sound Pack」より swish1・swish3 | artisticdude | CC0 | https://opengameart.org/content/swishes-sound-pack |

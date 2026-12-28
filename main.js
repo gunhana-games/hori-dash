@@ -8,9 +8,9 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { makeWorld, CHUNK, HALF } from './world.js?v=172';
-import { makeBoss } from './boss.js?v=172';
-import { makeRides } from './rides.js?v=172';
+import { makeWorld, CHUNK, HALF } from './world.js?v=173';
+import { makeBoss } from './boss.js?v=173';
+import { makeRides } from './rides.js?v=173';
 
 const CFG = window.CFG, NIGHTS = window.NIGHTS, ITEMS = window.ITEMS, LINES = window.LINES;
 const $ = id => document.getElementById(id);
@@ -242,7 +242,7 @@ function bake(root) {
   for (const [mat, list] of by) { grain(mat); const me = new THREE.Mesh(mergeGeometries(list, false), mat); me.castShadow = true; me.receiveShadow = true; grp.add(me); }
   return grp;
 }
-const ready = Promise.all([...['hero', 'items', 'extra', 'member', 'obst'].map(n => loader.loadAsync('assets/' + n + '.glb?v=172')), window.FONTS_READY || Promise.resolve(), weaveReady]).then(([h, it, ex, mb, ob]) => {
+const ready = Promise.all([...['hero', 'items', 'extra', 'member', 'obst'].map(n => loader.loadAsync('assets/' + n + '.glb?v=173')), window.FONTS_READY || Promise.resolve(), weaveReady]).then(([h, it, ex, mb, ob]) => {
   const src = h.scene.getObjectByName('hero');
   src.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; grain(m.material, 2); } });
   paintFace(src);

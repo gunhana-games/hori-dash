@@ -2,7 +2,7 @@
 // 塔で選んできた力を、始まってすぐ全部うばう。うばった力1つにつき、独自の遊びが1つ（power.js）
 // やりとげると、その力が飛び出して戻ってくる（= 1回当てた）。取り返した力は、その場でまた効く。最後は、まぶたの連打（boss.js の lids）
 import * as THREE from 'three';
-import { makePowers } from './power.js?v=172';
+import { makePowers } from './power.js?v=173';
 const TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, k) => a + (b - a) * k, smooth = k => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); };
 
 export function makeKing(X, K) {

@@ -327,7 +327,7 @@
   const PLAN = ['', 'おやつプラン', 'ごはんプラン', 'ごちそうプラン'];
   const COURSES = [
     { id: 'omote', name: 'いつもの夜', line: '8つの夜をこえて、最後のボスへ', chips: ['場所8つ', 'ボスは毎回入れかわる'] },
-    ...(window.CFG.endless ? [{ id: 'endless', name: 'エンドレス', line: 'つかまるまで、どこまでも', chips: ['どんどん速くなる'], shut: window.CFG.endless < 2 }] : []),
+    ...(window.CFG.endless ? [{ id: 'endless', name: 'エンドレス', line: 'つかまるまで、どこまでも', chips: window.CFG.endless < 2 ? ['応援が25%に届くと、みんなに開く'] : ['どんどん速くなる'], shut: window.CFG.endless < 2 }] : []),
     { id: 'ura', name: '裏の夜', line: 'ここだけの場所を走る、もう1つの夜', chips: ['新しい場所2つ', '新しいボス2体'], m: 2 },
   ];
   const curCourse = () => { const s = G().save; return G().memberLv() >= 2 && s.course === 'ura' ? 'ura' : s.course === 'endless' && window.CFG.endless === 2 ? 'endless' : 'omote'; };
@@ -464,7 +464,7 @@
       const o = e.target.closest('[data-key]'); if (!o) return;
       const key = o.dataset.key, look = key === 'wear' || key === 'futon' || key === 'eye', L = o.dataset.lock;
       if (L) {   // まだ持っていない物は、見本でためしに見られる
-        say(L === 'gift' ? 'イベント中に応援してくれた人へのお礼です。' : L === 'shut' ? 'エンドレスは、まだ開いていません。' : L === 'rank' ? '称号「' + o.dataset.rank + '」を取ると、もらえます。' : L === 'm2' ? 'ごはんプラン（月1,100円）のおまけです。' : 'おやつプラン（月550円）のおまけです。');
+        say(L === 'gift' ? 'イベント中に応援してくれた人へのお礼です。' : L === 'shut' ? 'みんなの応援が25%に届くと、開きます。' : L === 'rank' ? '称号「' + o.dataset.rank + '」を取ると、もらえます。' : L === 'm2' ? 'ごはんプラン（月1,100円）のおまけです。' : 'おやつプラン（月550円）のおまけです。');
         if (key === 'room') { tryRoom = o.dataset.id; G().setRoom(tryRoom, true); SND('click'); const top = $('dressBody').scrollTop; drawDress(); $('dressBody').scrollTop = top; dressShot(); return; }   /* 持っていない相手も、上の絵で見られる */
         SND(look ? 'click' : 'locked'); if (look) dressShot({ [key]: o.dataset.id }); return;
       }

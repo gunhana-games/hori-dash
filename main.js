@@ -8,9 +8,9 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { makeWorld, CHUNK, HALF } from './world.js?v=174';
-import { makeBoss } from './boss.js?v=174';
-import { makeRides } from './rides.js?v=174';
+import { makeWorld, CHUNK, HALF } from './world.js?v=175';
+import { makeBoss } from './boss.js?v=175';
+import { makeRides } from './rides.js?v=175';
 
 const CFG = window.CFG, NIGHTS = window.NIGHTS, ITEMS = window.ITEMS, LINES = window.LINES;
 const $ = id => document.getElementById(id);
@@ -242,7 +242,7 @@ function bake(root) {
   for (const [mat, list] of by) { grain(mat); const me = new THREE.Mesh(mergeGeometries(list, false), mat); me.castShadow = true; me.receiveShadow = true; grp.add(me); }
   return grp;
 }
-const ready = Promise.all([...['hero', 'items', 'extra', 'member', 'obst'].map(n => loader.loadAsync('assets/' + n + '.glb?v=174')), window.FONTS_READY || Promise.resolve(), weaveReady]).then(([h, it, ex, mb, ob]) => {
+const ready = Promise.all([...['hero', 'items', 'extra', 'member', 'obst'].map(n => loader.loadAsync('assets/' + n + '.glb?v=175')), window.FONTS_READY || Promise.resolve(), weaveReady]).then(([h, it, ex, mb, ob]) => {
   const src = h.scene.getObjectByName('hero');
   src.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; grain(m.material, 2); } });
   paintFace(src);
@@ -2452,7 +2452,8 @@ function startNight(i, first) {
   logNight(first); const n = nightCfg(i);
   hideGoal(); S.night = i; S.nightT = 0; S.cofZ = first ? 0 : S.z; S.dry = 0; S.speed = n.speed; S.gyuDone = false; S.megDone = false; S.bossDone = false; S.zoneDone = false; S.zone2 = false; S.nl = S.course === 'rush' ? CFG.rushLen : n.last ? CFG.lastLen : n.len || CFG.nightLen; if (n.last) S.zoneDone = true; clearBoss();
   const z0 = S.nightZ = first ? 0 : S.z;
-  S.nightEnd = z0 + n.speed * S.nl + (first ? n.speed * CFG.introLen : 0); S.genZ = z0 + (first ? 30 : 26); S.evT = 5 + rnd() * 3;
+  S.nightEnd = z0 + n.speed * S.nl + (first ? n.speed * CFG.introLen : 0); S.genZ = z0 + n.speed * (CFG.nightRest + (first ? CFG.introLen * 0.6 : 0)); S.evT = 5 + rnd() * 3;
+  for (let k = 0; k < 5; k++) addItem('coffee', 0, 0.55, S.genZ - n.speed * (0.5 + 0.28 * (4 - k)));   // 始まりは、よける物を置かない。コーヒーだけを、まっすぐ並べる
   if (window.UI) window.UI.night(i, n, first);
 }
 // 空を飛んでいる時の、上と下
@@ -2537,7 +2538,7 @@ function play(dt) {
   if (S.stumble > 0) S.stumble -= dt;
   const sp = S.fell ? 0 : (winOn() ? Math.max(0, 1 - S.boss.show * 5) : S.boss ? S.boss.run : 1) * S.speed * (S.stumble > 0 ? 0.55 : 1) * (S.ride > 0 ? CFG.rideSpeed : 1) * (inZone() && S.zone.kind === 'zabu' ? CFG.zoneSpeed : 1) * clamp(1 - slopeAt(S.z) * 1.5, 0.85, 1.25);
   S.spN = sp; S.z += sp * dt; S.phase += dt * (9 + sp * 0.42);
-  S.score += CFG.meterPt * sp * dt * pullMul() * n.mul;
+  if (!S.play) S.score += CFG.meterPt * sp * dt * pullMul() * n.mul;   // 眠気の大王の遊びの間は、走った分の点を止める（放っておいて点をかせげないように）
   // ---- 左右 ----
   if (S.laneBufT > 0) { S.laneBufT -= dt; shiftLane(S.laneBuf, true); }
   { const c = S.corner; if (c && c.entered && c.type === 'T' && c.form === 'dan') { const d = S.z - c.s0, lo = d < 6 ? 1 : d < 11.5 ? 0 : -1; if (S.tx * c.dir < lo * CFG.lane - 0.01) S.tx = lo * CFG.lane * c.dir; } }   // 上りと下りの、境のかべの中へは入れない
@@ -3012,19 +3013,31 @@ stage.addEventListener('pointerdown', e => {
   if (S.mode === 'play' && (S.duel === 'mash' || S.duel === 'lids')) { shiftLane(side); return; }
   if (S.mode === 'play' && S.duel === 'glide') { S.up = S.upUsed = true; S.upN = (S.upN || 0) + 1; S.upId = e.pointerId; return; }   // 紙飛行機: 画面のどこを押していても、上がる
   if (railOn()) { shiftLane(side); S.hold = side; S.holdId = e.pointerId; return; }
-  ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY, t: n, t0: n, ta: 0, moved: 0, h: 0, v: 0, acted: false });
+  ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY, ex: e.clientX, lx: e.clientX, ly: e.clientY, t: n, t0: n, ta: 0, moved: 0, h: 0, v: 0, acted: false });
 });
 // 指をはなさなくても、続けて操作できる（はらうたびに、そこを新しい出発点にする）。指が何本でも、それぞれ効く
 addEventListener('pointermove', e => {
   if (S.play && S.mode === 'play' && BK.KG.ptr('move', e)) return;
   const p = ptrs.get(e.pointerId); if (!p) return; const n = performance.now();
-  if (S.mode !== 'play') { p.x = e.clientX; p.y = e.clientY; p.t = n; return; }
+  if (S.mode !== 'play') { p.x = p.ex = e.clientX; p.y = e.clientY; p.t = p.tm = n; p.h = p.v = 0; return; }
+  if (e.pointerType === 'mouse') return mouseMove(p, e, n);
   if (p.acted && n - p.ta > 200) { p.h = p.v = 0; }   // 少し間があいたら、同じ向きでも、短くはらうだけでよい
   const dx = e.clientX - p.x, dy = e.clientY - p.y, ax = Math.abs(dx), ay = Math.abs(dy), slow = n - p.t > 220 ? 1.7 : 1; p.moved = Math.max(p.moved, ax, ay);
   const go = () => { p.x = e.clientX; p.y = e.clientY; p.t = p.ta = n; p.acted = true; };
   if (ax > ay) { const d = dx > 0 ? 1 : -1; if (ax > (p.h === d ? CFG.swipeMore : CFG.swipe) * slow) { shiftLane(d); go(); p.h = d; p.v = 0; } }
   else { const d = dy > 0 ? 1 : -1; if (ay > (p.v === d ? 90 : CFG.swipe * 1.4) * slow) { d < 0 ? jump() : slide(); go(); p.v = d; p.h = 0; } }
 });
+// マウス: 指より小さく速く動くので、読み方を分ける。横が基本で、とぶ・すべるのは、はっきり縦に動かした時だけ。1回の動きで移るのは、となりの道まで（いったん止めるか、はなすか、反対へ動かすと、次が効く）
+function mouseMove(p, e, n) {
+  if (n - (p.tm || p.t0) > CFG.mouseRest) { p.x = p.ex = p.lx; p.y = p.ly; p.h = p.v = 0; }   // 止まっていた: そこが新しい出発点
+  p.tm = n; p.lx = e.clientX; p.ly = e.clientY; const dx = e.clientX - p.x, dy = e.clientY - p.y, ax = Math.abs(dx), ay = Math.abs(dy); p.moved = Math.max(p.moved, ax, ay);
+  const go = () => { p.x = p.ex = e.clientX; p.y = e.clientY; p.acted = true; };
+  if (p.h) {   // もう横へ移った: 同じ向きへは、これ以上移らない。もどす動きは、いちばん遠い所から測る
+    if ((e.clientX - p.ex) * p.h > 0) p.ex = e.clientX; const back = (p.ex - e.clientX) * p.h;
+    if (back > CFG.mouseSide && ay < back * CFG.mouseSteep) { shiftLane(-p.h); const h = -p.h; go(); p.h = h; p.v = 0; return; }
+  } else if (ax > CFG.mouseSide && ay < ax * CFG.mouseSteep) { shiftLane(dx > 0 ? 1 : -1); go(); p.h = dx > 0 ? 1 : -1; p.v = 0; return; }
+  const v = dy > 0 ? 1 : -1; if (p.v !== v && ay > CFG.mouseUp * (p.h ? 1.5 : 1) && ay > ax * CFG.mouseSteep) { v < 0 ? jump() : slide(); go(); p.v = v; p.h = 0; }
+}
 const ptrEnd = e => { if (S.play && S.mode === 'play') BK.KG.ptr('up', e); if (S.upId === e.pointerId) { S.up = false; S.upId = undefined; } if (S.holdId === e.pointerId) { S.hold = 0; S.holdId = undefined; } const p = ptrs.get(e.pointerId); if (!p) return; ptrs.delete(e.pointerId); if (e.type === 'pointerup' && !p.acted && p.moved < 12 && performance.now() - p.t0 < 300) jump(true); };
 addEventListener('pointerup', ptrEnd); addEventListener('pointercancel', ptrEnd);
 stage.addEventListener('touchmove', e => { if (!e.target.closest('.scroll')) e.preventDefault(); }, { passive: false });

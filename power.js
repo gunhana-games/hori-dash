@@ -1,7 +1,7 @@
 // ホリダッシュ：眠気の大王の、8つの遊び。うばわれた力1つにつき、1つ。どれも手の動きがちがう
 //   mash=コーヒーの滝のぼり（左右の連打） / guard=バーベル上げ（長く押して、はなす） / slow=動く間だけ時間が進む（1歩ずつ） / bomb=目覚まし止め（鳴った順に押す）
 //   safe=木をギターにけずる（なぞる） / score=大あくびを撮る（ねらって押す） / full=どんぶりで受ける（左右に動かし続ける） / life=床と天井を行き来（押すと反転）
-// 決まり: 失敗すると布団がせまる。時間切れはないが、迷っている間も布団は近づく。やりとげると、力が戻る
+// 決まり: 失敗すると布団がせまる。放っておける遊びには残り時間（CFG.playTime）があり、切れるたびに布団が大きくせまる。やりとげると、力が戻る
 // 1つの遊び = { duel: 使うボタンの形, start, tick（1を返すと、やりとげた）, press, ptr, cam, pose }
 import * as THREE from 'three';
 const TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, k) => a + (b - a) * k, smooth = k => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); };
@@ -152,19 +152,24 @@ export function makePowers(X, K) {
     start(b, m) { b.wd = 11; b.tx = 0; S.tx = 0; m.cut = new Uint8Array(150); m.n = 0; m.st = 'cut'; m.pt0 = 0; m.pen = null; woodC.getContext('2d').drawImage(woodBase, 0, 0); woodT.needsUpdate = true; snd('boom', 0, 1.1); X.shake(0.3); },
     sway(m) { const a = 0.05 + m.r * 0.035; return [Math.sin(S.t * 1.3) * a * 2, WY + Math.sin(S.t * 1.9) * a]; },
     cutTo(m, x, y) {
-      const c = woodC.getContext('2d'); let near = 9, got = 0; outline.forEach((p, i) => { const d = Math.hypot(p.x - x, p.y - y); near = Math.min(near, d); if (d < 0.27 && !m.cut[i]) { m.cut[i] = 1; m.n++; got++; const q = outline[(i + 1) % 150], o = outline[(i + 149) % 150]; c.lineCap = 'round'; for (const [w, s] of [[17, '#3a1c0a'], [8, '#170903']]) { c.lineWidth = w; c.strokeStyle = s; c.beginPath(); c.moveTo(cx(o.x), cy(o.y)); c.lineTo(cx(p.x), cy(p.y)); c.lineTo(cx(q.x), cy(q.y)); c.stroke(); } } });
+      const c = woodC.getContext('2d'); let near = 9, got = 0; outline.forEach((p, i) => { const d = Math.hypot(p.x - x, p.y - y); near = Math.min(near, d); if (d < CFG.woodIn && !m.cut[i]) { m.cut[i] = 1; m.n++; got++; const q = outline[(i + 1) % 150], o = outline[(i + 149) % 150]; c.lineCap = 'round'; for (const [w, s] of [[17, '#3a1c0a'], [8, '#170903']]) { c.lineWidth = w; c.strokeStyle = s; c.beginPath(); c.moveTo(cx(o.x), cy(o.y)); c.lineTo(cx(p.x), cy(p.y)); c.lineTo(cx(q.x), cy(q.y)); c.stroke(); } } });
       if (got) { woodT.needsUpdate = true; X.buzz(6); if (S.t > (m.sn || 0)) { m.sn = S.t + 0.07; snd('shift2', 0, 1.5 + rnd() * 0.5); } const [sx, sy] = this.sway(m); X.burst(W.set(sx + x, sy + y, -(S.z + WZ) + 0.3), 0xf0c080, 5, 2.4, 1.6, 7); } return near;
     },
+    // 線からはみ出した: そこから木にひびが入り、布団がせまる。指をはなして、線の上からやり直す
+    split(m, x, y) {
+      const c = woodC.getContext('2d'), a0 = Math.atan2(y, x); m.pen = null; m.dn = 0; c.lineCap = 'round'; c.lineJoin = 'round'; for (let j = 0; j < 4; j++) { let a = a0 + (j - 1.5) * 0.7, px = x, py = y; const pts = [[px, py]]; for (let i = 0; i < 5; i++) { a += (rnd() - 0.5) * 1.1; px += Math.cos(a) * 0.22; py += Math.sin(a) * 0.22; pts.push([px, py]); } for (const [w, s] of [[9, '#2a1206'], [3, '#fff0d0']]) { c.lineWidth = w; c.strokeStyle = s; c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(cx(p[0]), cy(p[1])) : c.moveTo(cx(p[0]), cy(p[1]))); c.stroke(); } }
+      woodT.needsUpdate = true; m.jolt = 0.35; const [sx, sy] = this.sway(m); X.burst(W.set(sx + x, sy + y, -(S.z + WZ) + 0.3), 0xf0c080, 26, 5, 3, 7); snd('boom', 0, 1.5); hurt(CFG.woodHurt);
+    },
     ptr(b, m, k, e) {
-      if (m.st === 'done') { if (k === 'down') m.strum = 1; return true; } if (m.st !== 'cut') return true; if (k === 'up') { m.pen = null; return true; } if (k === 'move' && !m.pen) return true;
-      const w = X.toWorld(e.clientX, e.clientY, -(S.z + WZ) + 0.21), [sx, sy] = this.sway(m), x = w.x - sx, y = w.y - sy, a = m.pen || { x, y }, n = Math.max(1, Math.ceil(Math.hypot(x - a.x, y - a.y) / 0.12)); let near = 9; for (let i = 1; i <= n; i++) near = this.cutTo(m, lerp(a.x, x, i / n), lerp(a.y, y, i / n)); m.pen = { x, y }; m.cur = { x, y };
+      if (m.st === 'done') { if (k === 'down') m.strum = 1; return true; } if (m.st !== 'cut') return true; if (k === 'up') { m.pen = null; m.dn = 0; return true; } if (k === 'down') m.dn = 1; if (!m.dn) return true;   // 押したまま線の上に来れば、そこからけずり始める（割れた後は、いちどはなしてから）
+      const w = X.toWorld(e.clientX, e.clientY, -(S.z + WZ) + 0.21), [sx, sy] = this.sway(m), x = w.x - sx, y = w.y - sy, a = m.pen || { x, y }, n = Math.max(1, Math.ceil(Math.hypot(x - a.x, y - a.y) / 0.12)); if (!m.pen && m.pt0 < 0.35) return true; for (let i = 1; i <= n; i++) { const px = lerp(a.x, x, i / n), py = lerp(a.y, y, i / n), near = this.cutTo(m, px, py); if (near > CFG.woodOut) { if (m.pen) this.split(m, px, py); return true; } }   /* 線の外から始めた時は、まだけずれないだけ。けずっている途中で外れると、木が割れる */ m.pen = { x, y }; m.cur = { x, y };
       return true;
     },
     press(b, m, d) { if (m.st === 'done') m.strum = 1; },
     tick(b, m, dt) {
       m.pt0 += dt; S.gauge = Math.min(1, m.n / 142); const [sx, sy] = this.sway(m), inn = smooth(m.pt0 / 0.35);
       if (m.st === 'cut') {
-        at(wood, sx, sy + (1 - inn) * 5, WZ); wood.rotation.set(0, Math.sin(S.t * 0.9) * 0.04, 0); chisel.visible = !!m.pen; if (m.pen) { chisel.position.set(sx + m.cur.x, sy + m.cur.y, -(S.z + WZ) + 0.3); chisel.rotation.z = Math.sin(S.t * 50) * 0.08; }
+        at(wood, sx, sy + (1 - inn) * 5, WZ); m.jolt = Math.max(0, (m.jolt || 0) - dt); wood.rotation.set(0, Math.sin(S.t * 0.9) * 0.04, Math.sin(m.jolt * 70) * m.jolt * 0.25); chisel.visible = !!m.pen; if (m.pen) { chisel.position.set(sx + m.cur.x, sy + m.cur.y, -(S.z + WZ) + 0.3); chisel.rotation.z = Math.sin(S.t * 50) * 0.08; }
         if (m.n >= 142) { m.st = 'burst'; m.pt0 = 0; wood.visible = chisel.visible = false; snd('boom', 0, 1.2); snd('rare'); X.shake(0.5); X.flash('good'); X.hitStop(0.08); m.fly = chunks.map((c, i) => { const a = i / 12 * TAU; return [Math.cos(a) * 1.5, WY + Math.sin(a) * 2, Math.cos(a) * 6, 2 + Math.sin(a) * 5, rnd() * 6]; }); spark(0, WY, WZ, 0xf0c080, 60, 7); }
       } else {
         m.fly.forEach((f, i) => { const t = m.pt0 + (m.st === 'burst' ? 0 : 9); if (t > 0.9) { chunks[i].visible = false; return; } at(chunks[i], f[0] + f[2] * t, f[1] + f[3] * t - 9 * t * t, WZ - t * 2); chunks[i].rotation.set(t * f[4], t * 5, t * 3); });
@@ -252,11 +257,18 @@ export function makePowers(X, K) {
 
   // ================================================================ 口
   const PLAY = { mash, guard, slow, bomb, safe, score, full, life }; let cur = null, M = null, B = null;
-  function leave() { if (cur && cur.end) cur.end(M); cur = M = null; if (B) { B.yawn = 0; B = null; } S.play = ''; S.up = false; for (const o of TOOLS) o.visible = false; S.tx = LANES[LANES.reduce((a, x, i) => Math.abs(x - S.x) < Math.abs(LANES[a] - S.x) ? i : a, 0)]; }
+  function leave() { if (cur && cur.end) cur.end(M); cur = M = null; if (B) { B.yawn = 0; B = null; } S.play = ''; S.playT = null; S.up = false; for (const o of TOOLS) o.visible = false; S.tx = LANES[LANES.reduce((a, x, i) => Math.abs(x - S.x) < Math.abs(LANES[a] - S.x) ? i : a, 0)]; }
   return {
     TOOLS, PLAY, leave, outline,
-    start(kind, b, m) { cur = PLAY[kind]; M = m; B = b; S.play = kind; S.y = 0; S.vy = 0; S.air = false; S.slide = 0; S.up = false; S.hold = 0; cur.start(b, m); S.duel = cur.duel; S.gauge = 0; X.say('p_' + kind); cur.cam(m); },
-    tick(b, m, dt) { return cur ? cur.tick(b, m, dt) : 1; },
+    start(kind, b, m) { cur = PLAY[kind]; M = m; B = b; S.play = kind; S.y = 0; S.vy = 0; S.air = false; S.slide = 0; S.up = false; S.hold = 0; cur.start(b, m); S.duel = cur.duel; S.playT = CFG.playTime[kind] || null; S.gauge = 0; X.say('p_' + kind); cur.cam(m); },
+    tick(b, m, dt) {
+      if (!cur) return 1; const r = cur.tick(b, m, dt); if (r) return r;
+      if (cur === safe && m.st !== 'cut') S.playT = null;   // けずり終わったら、残り時間は消す
+      if (S.playT !== null) {   // 残り時間
+        const was = S.playT; S.playT -= dt; if (S.playT < 5 && Math.ceil(S.playT) < Math.ceil(was) && S.playT > 0) snd('click');
+        if (S.playT <= 0) { S.playT = CFG.playTime[S.play] * CFG.playAgain; S.safe = 0; snd('boom', 0, 0.7); X.shake(0.6); hurt(CFG.playHurt); }
+      }
+    },
     press(d) { if (!cur) return false; cur.press && cur.press(B, M, d); return true; },
     ptr(k, e) { return !!(cur && cur.ptr && cur.ptr(B, M, k, e)); },
     cam() { if (cur && M) cur.cam(M); return view; },

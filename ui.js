@@ -21,7 +21,7 @@
 
   let lastBf = '', lastEye = '', lastDz = false, lastGw = '', lastVo = '', lastNw = '', lastScore = -1, lastClock = '', lastGap = -1, lastMul = '', lastCombo = -1, guideShown = '', capT = 0, runSeen = {}, resultAt = 0, res = null, cardBlob = null, eyesT = 0;
 
-  let lastDu = '', lastGa = -1, lastLi = 0, lastTower = false, pickAt = 0;
+  let lastDu = '', lastGa = -1, lastPT = 0, lastLi = 0, lastTower = false, pickAt = 0;
   let clT = 0, lastClear = false, lastFlip = '布団まで';
   const clockText = s => Math.floor(s / 60) + '分' + String(Math.floor(s % 60)).padStart(2, '0') + '秒';
   const timeText = h => { const m = Math.round(h * 6) * 10, hh = Math.floor(m / 60), mm = m % 60; return (hh ? hh + '時間' : '') + (mm || !hh ? mm + '分' : ''); };
@@ -163,6 +163,7 @@
     // 1コマごと（遊んでいる時の表示）
     tick(S, dt) {
       // 連打・空を飛ぶ間のボタンと、ためる棒、まぶた。変わった時だけ書く
+      { const v = S.mode === 'play' && S.play && S.playT ? Math.ceil(S.playT) : 0; if (v !== lastPT) { lastPT = v; const e = $('playT'); e.classList.toggle('on', v > 0); e.classList.toggle('hot', v > 0 && v <= 5); if (v > 0) e.lastElementChild.textContent = v; } }   // 大王の遊びの、残り時間
       { const du = S.mode === 'play' ? S.duel || '' : '', mash = du === 'mash' || du === 'lids', k = du + (mash ? S.mashNext : ''); if (k !== lastDu) { if (!k !== !lastDu) { lastDu = k; padShow(); } lastDu = k; const p = $('pad'); p.classList.toggle('mash', mash); p.classList.toggle('fly', du === 'fly'); p.classList.toggle('glide', du === 'glide'); for (const q of ['step', 'touch', 'slide']) p.classList.toggle(q, du === q); stage.classList.toggle('kplay', !!S.play); stage.classList.toggle('gliding', du === 'glide'); stage.classList.toggle('flying', du === 'fly'); stage.classList.toggle('skyboss', du === 'fly' && !!S.boss); stage.classList.toggle('mashing', mash); for (const b of p.querySelectorAll('[data-d]')) b.classList.toggle('go', mash && +b.dataset.d === S.mashNext); }
         const ga = S.mode === 'play' && S.gauge !== null && S.gauge !== undefined ? Math.round(Math.min(1, S.gauge) * 100) : -1; if (ga !== lastGa) { lastGa = ga; $('gauge').classList.toggle('on', ga >= 0); if (ga >= 0) $('gauge').firstElementChild.style.transform = 'scaleX(' + ga / 100 + ')'; }
         const li = Math.round((S.lidK || 0) * 200) / 2; if (li !== lastLi) { lastLi = li; for (const [id, s] of [['duT', -1], ['duB', 1]]) { const e = $(id); e.style.visibility = li > 0 ? 'visible' : 'hidden'; e.style.transform = 'translateY(' + s * (100 - li) + '%)'; } } }

@@ -223,6 +223,7 @@
   #pad.mash button{width:clamp(92px,27vw,118px);height:clamp(92px,27vw,118px);opacity:.5;transition:none} #pad.mash button.go{opacity:1;background:#ffd23e;border-color:#fff;color:#1a1206;box-shadow:0 0 0 7px #ffd23e55,0 0 34px #ffd23ecc;transform:scale(1.08)} #pad.mash button.on{transform:scale(.9)}
   .skyboss #gauge{left:112px;right:12px;top:calc(180px + env(safe-area-inset-top));bottom:auto!important;height:12px;border-width:2px} .skyboss #guide{bottom:calc(54px + env(safe-area-inset-bottom))!important}
   /* 眠気の大王の遊び: ためる棒は上、ひと言は下。遊びごとに、使うボタンだけを出す */
+  #playT{position:absolute;right:14px;top:calc(195px + env(safe-area-inset-top));font-size:14px;font-weight:700;line-height:1;white-space:nowrap;text-shadow:0 2px 0 #000,0 0 10px #000;visibility:hidden} #playT b{display:inline-block;min-width:1.300em;margin:0 3px;font-size:20px;text-align:center;font-variant-numeric:tabular-nums} #playT.on{visibility:visible} #playT.hot{color:#ff8a6a}
   .kplay #gauge{left:112px;right:12px;top:calc(180px + env(safe-area-inset-top));bottom:auto!important;height:12px;border-width:2px} .kplay #guide{bottom:calc(44px + env(safe-area-inset-bottom))!important;padding:0 58px} .kplay #caption,.kplay #buffs{visibility:hidden}
   #pad.touch{display:none} #pad.step{justify-content:center;gap:14px} #pad.step #padUp{display:block;order:1} #pad.step [data-d="1"]{order:2} #pad.step #padUD{order:3}
   #finder{position:absolute;left:0;top:0;display:none;border-radius:10px;border:2px solid #ffffff66;box-shadow:0 0 0 2px #0006;will-change:transform} #finder.on{display:block} #finder.off{opacity:.35} #finder i{position:absolute;width:30%;height:30%;border:5px solid #fff} #finder i:nth-child(1){left:-5px;top:-5px;border-width:5px 0 0 5px;border-radius:12px 0 0 0} #finder i:nth-child(2){right:-5px;top:-5px;border-width:5px 5px 0 0;border-radius:0 12px 0 0} #finder i:nth-child(3){left:-5px;bottom:-5px;border-width:0 0 5px 5px;border-radius:0 0 0 12px} #finder i:nth-child(4){right:-5px;bottom:-5px;border-width:0 5px 5px 0;border-radius:0 0 12px 0} #finder i:nth-child(5){left:50%;top:50%;width:9px;height:9px;margin:-5px;border:0;border-radius:50%;background:#ff3b30}
@@ -421,6 +422,7 @@ a.gh-howto-open{cursor:pointer;white-space:nowrap;}
     <div id="caption"><img id="capImg" alt=""><div><div><span id="capName"></span><span id="capNew">はじめて</span></div><div id="capNote"></div></div></div>
     <div id="finder"><i></i><i></i><i></i><i></i><i></i></div><div id="photos"></div>
     <div id="gauge"><i></i></div>
+    <div id="playT">のこり<b></b>秒</div>
     <div id="duT" class="du"></div><div id="duB" class="du"></div>
     <div id="lines"></div>
     <div id="flash"></div>
@@ -515,13 +517,13 @@ a.gh-howto-open{cursor:pointer;white-space:nowrap;}
 </div>
 
 <div id="turn">スマホを、縦にしてください。</div>
-<script src="font.js?v=174"></script>
-<script src="scenes.js?v=174"></script>
-<script src="audio.js?v=174"></script>
-<script src="sound.js?v=174"></script>
-<script src="ui.js?v=174"></script>
+<script src="font.js?v=175"></script>
+<script src="scenes.js?v=175"></script>
+<script src="audio.js?v=175"></script>
+<script src="sound.js?v=175"></script>
+<script src="ui.js?v=175"></script>
 <script src="https://gunhana.com/gh-rank.js" defer></script>
-<script type="module" src="main.js?v=174"></script>
+<script type="module" src="main.js?v=175"></script>
 <script>
 // 応援欄に出す、このゲームの月額メンバーのおまけ（gunhana-support.js が読む）
 window.GH_GIFT='「お祝いのはっぴ」が使えます。「設定」の「主人公」で着られます。';   // イベントで応援してくれた人のお礼（合言葉を入れた時に出る文）

@@ -3020,7 +3020,7 @@ addEventListener('pointermove', e => {
   if (S.play && S.mode === 'play' && BK.KG.ptr('move', e)) return;
   const p = ptrs.get(e.pointerId); if (!p) return; const n = performance.now();
   if (S.mode !== 'play') { p.x = p.ex = e.clientX; p.y = e.clientY; p.t = p.tm = n; p.h = p.v = 0; return; }
-  if (e.pointerType === 'mouse') return mouseMove(p, e, n);
+  if (e.pointerType === 'mouse') return mouseMove(p, e, e.timeStamp || n);   // 動かした時刻で測る（画面が重くて処理がおくれても、止まったと読みちがえない）
   if (p.acted && n - p.ta > 200) { p.h = p.v = 0; }   // 少し間があいたら、同じ向きでも、短くはらうだけでよい
   const dx = e.clientX - p.x, dy = e.clientY - p.y, ax = Math.abs(dx), ay = Math.abs(dy), slow = n - p.t > 220 ? 1.7 : 1; p.moved = Math.max(p.moved, ax, ay);
   const go = () => { p.x = e.clientX; p.y = e.clientY; p.t = p.ta = n; p.acted = true; };
@@ -3029,7 +3029,7 @@ addEventListener('pointermove', e => {
 });
 // マウス: 指より小さく速く動くので、読み方を分ける。横が基本で、とぶ・すべるのは、はっきり縦に動かした時だけ。1回の動きで移るのは、となりの道まで（いったん止めるか、はなすか、反対へ動かすと、次が効く）
 function mouseMove(p, e, n) {
-  if (n - (p.tm || p.t0) > CFG.mouseRest) { p.x = p.ex = p.lx; p.y = p.ly; p.h = p.v = 0; }   // 止まっていた: そこが新しい出発点
+  const gap = n - (p.tm || p.t0); if (gap > CFG.mouseRest && Math.hypot(e.clientX - p.lx, e.clientY - p.ly) < gap * 0.15) { p.x = p.ex = p.lx; p.y = p.ly; p.h = p.v = 0; }   // 止まっていた: そこが新しい出発点（間があいても、大きく動いていれば、画面が引っかかっただけ）
   p.tm = n; p.lx = e.clientX; p.ly = e.clientY; const dx = e.clientX - p.x, dy = e.clientY - p.y, ax = Math.abs(dx), ay = Math.abs(dy); p.moved = Math.max(p.moved, ax, ay);
   const go = () => { p.x = p.ex = e.clientX; p.y = e.clientY; p.acted = true; };
   if (p.h) {   // もう横へ移った: 同じ向きへは、これ以上移らない。もどす動きは、いちばん遠い所から測る

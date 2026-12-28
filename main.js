@@ -3034,7 +3034,7 @@ function mouseMove(p, e, n) {
   const go = () => { p.x = p.ex = e.clientX; p.y = e.clientY; p.acted = true; };
   if (p.h) {   // もう横へ移った: 同じ向きへは、これ以上移らない。もどす動きは、いちばん遠い所から測る
     if ((e.clientX - p.ex) * p.h > 0) p.ex = e.clientX; const back = (p.ex - e.clientX) * p.h;
-    if (back > CFG.mouseSide && ay < back * CFG.mouseSteep) { shiftLane(-p.h); const h = -p.h; go(); p.h = h; p.v = 0; return; }
+    if (back > CFG.mouseBack && ay < back * CFG.mouseSteep) { shiftLane(-p.h); const h = -p.h; go(); p.h = h; p.v = 0; return; }
   } else if (ax > CFG.mouseSide && ay < ax * CFG.mouseSteep) { shiftLane(dx > 0 ? 1 : -1); go(); p.h = dx > 0 ? 1 : -1; p.v = 0; return; }
   const v = dy > 0 ? 1 : -1; if (p.v !== v && ay > CFG.mouseUp * (p.h ? 1.5 : 1) && ay > ax * CFG.mouseSteep) { v < 0 ? jump() : slide(); go(); p.v = v; p.h = 0; }
 }

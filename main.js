@@ -8,9 +8,9 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { makeWorld, CHUNK, HALF } from './world.js?v=171';
-import { makeBoss } from './boss.js?v=171';
-import { makeRides } from './rides.js?v=171';
+import { makeWorld, CHUNK, HALF } from './world.js?v=172';
+import { makeBoss } from './boss.js?v=172';
+import { makeRides } from './rides.js?v=172';
 
 const CFG = window.CFG, NIGHTS = window.NIGHTS, ITEMS = window.ITEMS, LINES = window.LINES;
 const $ = id => document.getElementById(id);
@@ -242,7 +242,7 @@ function bake(root) {
   for (const [mat, list] of by) { grain(mat); const me = new THREE.Mesh(mergeGeometries(list, false), mat); me.castShadow = true; me.receiveShadow = true; grp.add(me); }
   return grp;
 }
-const ready = Promise.all([...['hero', 'items', 'extra', 'member', 'obst'].map(n => loader.loadAsync('assets/' + n + '.glb?v=171')), window.FONTS_READY || Promise.resolve(), weaveReady]).then(([h, it, ex, mb, ob]) => {
+const ready = Promise.all([...['hero', 'items', 'extra', 'member', 'obst'].map(n => loader.loadAsync('assets/' + n + '.glb?v=172')), window.FONTS_READY || Promise.resolve(), weaveReady]).then(([h, it, ex, mb, ob]) => {
   const src = h.scene.getObjectByName('hero');
   src.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; grain(m.material, 2); } });
   paintFace(src);
@@ -1332,7 +1332,8 @@ function applySkins(over) {   // over = { wear / futon / eye: id }。着せか�
 addEventListener('gh-member', () => { applySkins(); if (window.UI) window.UI.refresh(); });
 const HM = {};
 // その着せかえが、今使えるか（月額の段。称号でもらう衣装は、その称号を持っているか、ごはんプラン）
-function skinOpen(s) { const lv = memberLv(); return (s.m || 0) <= lv && (!s.rank || !!(save.ranks && save.ranks[s.rank]) || lv >= 2); }
+const giftOn = () => { try { return !!(window.ghMember && window.ghMember.gift && window.ghMember.gift()); } catch (e) { return false; } };   // イベントで応援してくれた人のお礼
+function skinOpen(s) { const lv = memberLv(); if (s.gift) return lv >= 1 || giftOn(); return (s.m || 0) <= lv && (!s.rank || !!(save.ranks && save.ranks[s.rank]) || lv >= 2); }
 let roomId = 'washitsu';
 function setRoom(id, force) {   // force = 持っていない相手を、見本として出す時
   const r = window.ROOMS.find(x => x.id === id && (force || x.m <= memberLv())) || window.ROOMS[0];
@@ -1510,7 +1511,28 @@ function buildWear() {
   H.shades.push(put(H.head, 'acc_shades_b', new THREE.BoxGeometry(0.014, 0.004, 0.004), rim, 0, 0.098, 0.08)); for (const s of H.shades) s.userData.y = s.position.y;
   const white = m({ color: 0xf4f2ea, roughness: 0.7 }), gold = m({ color: 0xd9a531, roughness: 0.3, metalness: 0.9 });
   for (const sx of [-1, 1]) { const a = put(H.body, 'acc_sash_a' + sx, new THREE.BoxGeometry(0.052, 0.3, 0.006), white, sx * 0.07, 0.185, 0.104); a.rotation.set(0.02, 0, sx * 0.1); const b = put(H.body, 'acc_sash_b' + sx, new THREE.BoxGeometry(0.058, 0.014, 0.008), gold, sx * 0.056, 0.05, 0.104); b.rotation.z = sx * 0.1; const c = put(H.body, 'acc_sash_c' + sx, new THREE.BoxGeometry(0.052, 0.012, 0.13), white, sx * 0.085, 0.345, 0.04); c.rotation.x = 0.5; }
+  happiWear(m, put);
   const btn = m({ color: 0xf4f6fa, roughness: 0.4 }); for (let i = 0; i < 5; i++) { const b = put(H.body, 'acc_collar_n' + i, sg, btn, 0, 0.1 + i * 0.045, 0.101 - Math.abs(i - 3) * 0.004); b.scale.set(0.006, 0.006, 0.003); }
+}
+// お祝いのはっぴ: 背中の「祝」・えり・すそ・ねじりはちまき
+function happiWear(m, put) {
+  const cv = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d')); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
+  let torso; H.hips.traverse(o => { if (o.isMesh && o.name === 'torso') torso = o; }); H.hips.updateWorldMatrix(true, true);
+  const ray = new THREE.Raycaster(), p = new THREE.Vector3(), d = new THREE.Vector3(), q = new THREE.Quaternion(); H.body.getWorldQuaternion(q);
+  // 平らな布を、前か後ろから胴に当てて、体の丸みに沿わせる
+  const lay = (name, w, h, nx, ny, mat, x, y, rz, sg, up) => {
+    const g = new THREE.PlaneGeometry(w, h, nx, ny); if (sg < 0) g.rotateY(Math.PI); g.rotateZ(rz); const a = g.attributes.position; let last = 0.09;
+    for (let i = 0; i < a.count; i++) { p.set(a.getX(i) + x, a.getY(i) + y, sg); H.body.localToWorld(p); d.set(0, 0, -sg).applyQuaternion(q); ray.set(p, d); const hit = torso && ray.intersectObject(torso, false)[0]; if (hit) last = Math.abs(H.body.worldToLocal(hit.point).z); a.setXYZ(i, a.getX(i) + x, a.getY(i) + y, sg * (last + up)); }
+    g.computeVertexNormals(); return put(H.body, name, g, mat, 0, 0, 0);
+  };
+  const mon = cv(256, 256, x => { x.fillStyle = '#f7f3e8'; x.beginPath(); x.arc(128, 128, 122, 0, TAU); x.fill(); x.fillStyle = '#b81f17'; x.font = '900 178px "DelaH","Dela Gothic One",sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('祝', 128, 136); });
+  lay('acc_happi_mon', 0.2, 0.2, 12, 12, m({ map: mon, transparent: true, alphaTest: 0.4, roughness: 0.8 }), 0, 0.2, 0, -1, 0.007);
+  const eri = cv(64, 512, x => { x.fillStyle = '#17233f'; x.fillRect(0, 0, 64, 512); x.fillStyle = '#f7f3e8'; x.fillRect(0, 0, 5, 512); x.fillRect(59, 0, 5, 512); x.font = '900 44px "DelaH","Dela Gothic One",sans-serif'; x.textAlign = 'center'; [...'祝一番'].forEach((c, i) => x.fillText(c, 32, 190 + i * 74)); });
+  for (const sx of [-1, 1]) lay('acc_happi_eri' + sx, 0.044, 0.325, 3, 18, m({ map: eri, roughness: 0.8 }), sx * 0.052, 0.186, sx * -0.12, 1, 0.008);
+  const suso = cv(512, 128, x => { x.fillStyle = '#c2281e'; x.fillRect(0, 0, 512, 128); x.fillStyle = '#f7f3e8'; for (let i = 0; i < 16; i++) { x.beginPath(); x.moveTo(i * 32, 128); x.lineTo(i * 32 + 16, 70); x.lineTo(i * 32 + 32, 128); x.fill(); } });
+  const sk = put(H.hips, 'acc_happi_suso', new THREE.CylinderGeometry(0.112, 0.156, 0.14, 28, 1, true), m({ map: suso, roughness: 0.85, side: THREE.DoubleSide }), 0, 0.02, 0); sk.scale.z = 0.86;
+  const w = m({ color: 0xf4f2ea, roughness: 0.8 }), r = m({ color: 0xc2281e, roughness: 0.8 });
+  for (let i = 0; i < 34; i++) { const a = i / 34 * TAU, e = put(H.head, 'acc_happi_h' + i, new THREE.SphereGeometry(1, 8, 6), i % 2 ? w : r, Math.sin(a) * 0.088, 0.137 + Math.cos(a) * 0.012, Math.cos(a) * 0.108 - 0.024); e.scale.set(0.017, 0.008, 0.009); e.rotation.set(0, a, 0.75); }
 }
 // 決めポーズ: いまの関節の角度から k だけ寄せる。upper = 上半身だけ（足は走ったまま）
 const POSES = {

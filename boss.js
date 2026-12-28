@@ -3,8 +3,8 @@
 //   mash=連打で静電気 / gust=いびきの突風 / charge=突進をかべへ / notes=光った順にふむ / shuffle=本物さがし / rope=なわとび / shoot=空中戦 / lids=まぶた
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { makeFinal } from './final.js?v=171';
-import { makeKing } from './king.js?v=171';
+import { makeFinal } from './final.js?v=172';
+import { makeKing } from './king.js?v=172';
 const TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, k) => a + (b - a) * k, smooth = k => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); };
 
 export function makeBoss(X) {

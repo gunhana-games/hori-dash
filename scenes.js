@@ -375,6 +375,8 @@ window.SKINS = {
     { id: "gold", name: "大会の姿（たすき）", m: 1, shirt: 0xcd8e70, pants: 0xa8202a, bare: true, skin: true, acc: ["sash"] },
     { id: "hakui", name: "灰色のジャケット", m: 1, shirt: 0x54555a, pants: 0x1c1d22, long: true, legs: true, acc: ["jacket"], noTie: true, inner: 0x141418 },
     { id: "chosha", name: "灰色のノースリーブ（SNS）", m: 1, shirt: 0x8a8c90, pants: 0x121216, bare: true, legs: true },
+    // イベント（2026-12-28〜2027-02-28）で応援してくれた人の服。gift = お礼の合言葉か、月額メンバーで使える。点は変わらない
+    { id: "happi", name: "お祝いのはっぴ", m: 0, gift: true, shirt: 0xc2281e, pants: 0x1a1b22, acc: ["happi"] },
   ],
   futon: [
     { id: "ai", name: "あい色の布団", m: 0, cover: 0x29407a },

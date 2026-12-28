@@ -367,7 +367,7 @@
   const thumbs = {};
   const say = t => { const e = $('dressMsg'); e.textContent = t; e.classList.toggle('on', !!t); clearTimeout(msgT); if (t) msgT = setTimeout(() => e.classList.remove('on'), 2600); };
   const split = o => { const m = /^(.+)（(.+)）$/.exec(o.name); return m ? [m[1], m[2]] : [o.name, o.sub || '']; };
-  const lockAttr = (o, lv) => { const byRank = o.rank && (o.m || 0) <= lv, rk = o.rank && window.RANKS.find(r => r.id === o.rank); return ' data-lock="' + (byRank ? 'rank' : 'm' + (o.m || 0)) + '" data-rank="' + (rk ? esc(rk.name) : '') + '"'; };
+  const lockAttr = (o, lv) => { if (o.gift) return ' data-lock="gift" data-rank=""'; const byRank = o.rank && (o.m || 0) <= lv, rk = o.rank && window.RANKS.find(r => r.id === o.rank); return ' data-lock="' + (byRank ? 'rank' : 'm' + (o.m || 0)) + '" data-rank="' + (rk ? esc(rk.name) : '') + '"'; };
   // 服のカードの絵。まとめて撮ると止まるので、1枚ずつ
   const wearPic = {}; let wearQ = 0;
   function fillWear() { clearTimeout(wearQ); const im = [...document.querySelectorAll('.wv:not([src])')][0]; if (!im || $('sDress').classList.contains('hide')) return; const id = im.dataset.w; if (!wearPic[id]) { try { wearPic[id] = G().wearShot(id, 200, 224).toDataURL('image/jpeg', 0.82); } catch (e) { return; } } im.src = wearPic[id]; wearQ = setTimeout(fillWear, 30); }
@@ -394,7 +394,7 @@
     if (dview === 'hero') {
       const list = window.SKINS.wear;
       // すぐ使える → 称号でもらえる → 月額のおまけ、の順に、見出しで分ける
-      const parts = [['服', 'すぐ使える', list.filter(o => !o.m && !o.rank)], ['称号でもらえる服', lv >= 2 ? 'ごはんプランは、最初から使える' : '図鑑の「称号」を取ると開く', list.filter(o => !o.m && o.rank)], ['★ ' + PLAN[1] + 'の服', '', list.filter(o => o.m === 1)]];
+      const parts = [['服', 'すぐ使える', list.filter(o => !o.m && !o.rank && !o.gift)], ['★ 応援のお礼の服', '2月28日までに応援すると、もらえる', list.filter(o => o.gift)], ['称号でもらえる服', lv >= 2 ? 'ごはんプランは、最初から使える' : '図鑑の「称号」を取ると開く', list.filter(o => !o.m && o.rank)], ['★ ' + PLAN[1] + 'の服', '', list.filter(o => o.m === 1)]];
       for (const [t, note, part] of parts) if (part.length) h += head(t, note, t[0] === '★') + tiles('wear', part);
       h += '<div class="src">まだ持っていない物も、押すと上の絵でためせます。</div>';
     } else if (dview === 'foe') {
@@ -464,7 +464,7 @@
       const o = e.target.closest('[data-key]'); if (!o) return;
       const key = o.dataset.key, look = key === 'wear' || key === 'futon' || key === 'eye', L = o.dataset.lock;
       if (L) {   // まだ持っていない物は、見本でためしに見られる
-        say(L === 'shut' ? 'エンドレスは、まだ開いていません。' : L === 'rank' ? '称号「' + o.dataset.rank + '」を取ると、もらえます。' : L === 'm2' ? 'ごはんプラン（月1,100円）のおまけです。' : 'おやつプラン（月550円）のおまけです。');
+        say(L === 'gift' ? 'イベント中に応援してくれた人へのお礼です。' : L === 'shut' ? 'エンドレスは、まだ開いていません。' : L === 'rank' ? '称号「' + o.dataset.rank + '」を取ると、もらえます。' : L === 'm2' ? 'ごはんプラン（月1,100円）のおまけです。' : 'おやつプラン（月550円）のおまけです。');
         if (key === 'room') { tryRoom = o.dataset.id; G().setRoom(tryRoom, true); SND('click'); const top = $('dressBody').scrollTop; drawDress(); $('dressBody').scrollTop = top; dressShot(); return; }   /* 持っていない相手も、上の絵で見られる */
         SND(look ? 'click' : 'locked'); if (look) dressShot({ [key]: o.dataset.id }); return;
       }

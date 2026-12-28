@@ -19,7 +19,7 @@
     }));
   })();
 
-  let lastBf = '', lastDz = false, lastGw = '', lastVo = '', lastNw = '', lastScore = -1, lastClock = '', lastGap = -1, lastMul = '', lastCombo = -1, guideShown = '', capT = 0, runSeen = {}, resultAt = 0, res = null, cardBlob = null, eyesT = 0;
+  let lastBf = '', lastEye = '', lastDz = false, lastGw = '', lastVo = '', lastNw = '', lastScore = -1, lastClock = '', lastGap = -1, lastMul = '', lastCombo = -1, guideShown = '', capT = 0, runSeen = {}, resultAt = 0, res = null, cardBlob = null, eyesT = 0;
 
   let lastDu = '', lastGa = -1, lastLi = 0, lastTower = false, pickAt = 0;
   let clT = 0, lastClear = false, lastFlip = '布団まで';
@@ -32,7 +32,22 @@
     for (let k = 0; k < n; k++) out.push({ i: from + k, boss: !!G().nightCfg(from + k).boss });
     return out;
   }
+  // イベントの順位: 今の1位（イベント中だけ出る）と、月額メンバーの「おまけあり・なし」
+  function rankNow() {
+    if (!window.GHRank || !window.GHRank.now) { UI.rankOpen = false; return drawPlain(); }
+    drawPlain(); window.GHRank.now('hori-dash', $('rankNow')).then(x => { UI.rankOpen = !!x; if (!x) $('rankNow').textContent = ''; drawPlain(); }, () => { UI.rankOpen = false; drawPlain(); });
+  }
+  function drawPlain() {
+    const on = UI.rankOpen === true && G().memberLv() >= 1, om = curCourse() === 'omote', pl = !!G().save.plain; $('plain').classList.toggle('hide', !on); if (!on) return;
+    $('plainSeg').style.display = om ? '' : 'none'; for (const b of $('plainSeg').children) { const s = (b.dataset.v === '1') === pl; b.classList.toggle('on', s); b.setAttribute('aria-pressed', s); }
+    $('plainMsg').textContent = om && pl ? 'この回は順位に入ります' : 'この回は順位に入りません';
+  }
   const UI = window.UI = {
+    rankOpen: null,   // イベント中か（null = まだ分からない）
+    // 大あくびを撮る遊び（power.js）: ねらうわくと、撮れた写真
+    finder(x, y, r, off) { const f = $('finder'); if (x === null) { f.classList.remove('on'); return; } const q = stage.getBoundingClientRect(); f.classList.add('on'); f.classList.toggle('off', !!off); f.style.width = f.style.height = r * 2 + 'px'; f.style.transform = 'translate(' + (x - q.left - r) + 'px,' + (y - q.top - r) + 'px)'; },
+    photos(on) { const p = $('photos'); p.textContent = ''; p.classList.toggle('on', !!on); },
+    photo(src, sx, sy, size, ok) { const c = document.createElement('canvas'); c.width = c.height = 160; try { c.getContext('2d').drawImage(src, sx, sy, size, size, 0, 0, 160, 160); } catch (e) { } c.className = ok ? 'ok' : 'ng'; $('photos').appendChild(c); if (!ok) setTimeout(() => c.remove(), 700); },
     boot() {
       fontsReady.then(() => { });
       UI.toTitle();
@@ -44,7 +59,7 @@
       show($('sTitle'), true); show($('bSound'), true);
       stage.classList.remove('shut', 'slowshut');
       const s = G().save;
-      foeId = ''; drawCourses();   /* 最初の画面に戻ったら、えらんである相手から */
+      drawCourses(); rankNow();
       window.SND && window.SND.music('title');
     },
     startGame(tower) {
@@ -106,17 +121,26 @@
       const up = () => { const k = calm ? 1 : Math.min(1, Math.max(0, (performance.now() - t0 - 1200) / 1000)); el.textContent = (Math.round(pt * (1 - (1 - k) ** 3) / 10) * 10).toLocaleString(); if (k < 1 && G().S.mode === 'ending') requestAnimationFrame(up); };
       up(); window.SND && window.SND.scene && window.SND.scene('end');
     },
+    // 画面の乱れ（k = 強さ。0 で元どおり）。文字もずれて、点の数字がでたらめになる
+    jiri(k) {
+      const e = $('ending'), p = $('enPt').firstElementChild; if (e.classList.contains('hide')) k = 0; e.style.transform = k > 0 ? 'translateX(' + ((Math.random() - 0.5) * k * 60).toFixed(1) + 'px) skewX(' + ((Math.random() - 0.5) * k * 26).toFixed(1) + 'deg)' : '';
+      if (k > 0.25) { if (!this.jt) this.jt = p.textContent; p.textContent = this.jt.replace(/\d/g, () => Math.floor(Math.random() * 10)); } else if (this.jt) { p.textContent = this.jt; this.jt = ''; }
+    },
+    // エンディングから、もういちど走る画面へ（裏ボスが割りこむ）
+    back() { show($('ending'), false); show($('hud'), true); show($('bPause'), true); padShow(); stage.classList.remove('shut', 'slowshut'); },
     // 裏ボスの気配（q = 0 はじまり、1 暗くなる、2 条件の文）
     omen(q, o) {
-      const e = $('ending'), b = $('bEnd'); if (q === 0) { e.className = 'om' + (o.skip ? ' sk' : ''); b.textContent = 'とばす'; $('omMax').textContent = o.max; $('omNow').textContent = o.from ? '今回は、途中の夜から走りました' : '今回は ' + o.hits + '回'; }
+      const e = $('ending'), b = $('bEnd'); if (q === 0) { e.className = 'om' + (o.skip ? ' sk' : ''); b.textContent = 'とばす'; $('omMax').textContent = o.max; $('omNow').textContent = '今回は ' + o.hits + '回'; }
       if (q >= 1) e.classList.add('dk'); if (q === 2) { e.classList.add('tx'); b.textContent = '結果を見る'; }
     },
     // ボスの名前と体力（b = null で消す）
     boss(b, isNew) {
       const e = $('boss'); if (!b) { e.classList.remove('on', 'in'); return; }
-      $('bossName').textContent = b.d.name; let h = ''; for (let i = 0; i < b.max; i++) h += '<i class="' + (i < b.hp ? 'on' : '') + '"></i>'; $('bossHp').innerHTML = h;
-      e.classList.add('on'); if (isNew) { e.classList.remove('in'); void e.offsetWidth; e.classList.add('in'); } else { e.classList.remove('hit'); void e.offsetWidth; e.classList.add('hit'); }
+      $('bossName').textContent = b.d.name; let h = ''; for (let i = 0; i < b.max; i++) { const ic = b.icons && b.icons[b.max - 1 - i]; h += '<i class="' + (i < b.hp ? 'on' : '') + (ic ? ' ic' : '') + '">' + (ic ? '<img src="' + G().icon(ic) + '" alt="">' : '') + '</i>'; } $('bossHp').innerHTML = h;
+      e.classList.toggle('many', b.max > 7); e.classList.add('on'); if (isNew) { e.classList.remove('in'); void e.offsetWidth; e.classList.add('in'); } else { e.classList.remove('hit'); void e.offsetWidth; e.classList.add('hit'); }
     },
+    // 裏ボスの登場の名前
+    foe(on) { const e = $('foe'); e.classList.remove('on'); if (on) { void e.offsetWidth; e.classList.add('on'); } },
     // ボスが出た時・無敵になった時に、主人公の目もとが横から入ってくる
     cutin() { const e = $('cutin'); if (!e.firstElementChild.style.backgroundImage) return; e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); },
     warn(lane) { const e = $('warn').children[lane]; e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); },
@@ -124,10 +148,11 @@
     lines() { const f = $('lines'); f.className = ''; void f.offsetWidth; f.className = 'on'; },   // すれすれでよけた時の、集中線
     eyes(on, slow) { stage.classList.toggle('slowshut', !!slow); stage.classList.toggle('shut', on); if (on && slow && window.SND && window.SND.stop) window.SND.stop(); },
     pause(v) {
+      if (v) $('mission').innerHTML = misHtml(G().misNow());
       const S = G().S; if (v && S.mode !== 'play') return;
       G().setPaused(v); show($('sPause'), v); window.SND && window.SND.duck(v);
     },
-    refresh() { if (!$('sDress').classList.contains('hide')) drawDress(); },
+    refresh() { drawPlain(); if (!$('sDress').classList.contains('hide')) drawDress(); },
 
     // 眠らない塔: 力を3つから1つ選ぶ（floor = つぎの階）
     pick(ids, floor) {
@@ -138,11 +163,14 @@
     // 1コマごと（遊んでいる時の表示）
     tick(S, dt) {
       // 連打・空を飛ぶ間のボタンと、ためる棒、まぶた。変わった時だけ書く
-      { const du = S.mode === 'play' ? S.duel || '' : '', mash = du === 'mash' || du === 'lids', k = du + (mash ? S.mashNext : ''); if (k !== lastDu) { if (!k !== !lastDu) { lastDu = k; padShow(); } lastDu = k; const p = $('pad'); p.classList.toggle('mash', mash); p.classList.toggle('fly', du === 'fly'); p.classList.toggle('glide', du === 'glide'); stage.classList.toggle('gliding', du === 'glide'); stage.classList.toggle('flying', du === 'fly'); stage.classList.toggle('mashing', mash); for (const b of p.querySelectorAll('[data-d]')) b.classList.toggle('go', mash && +b.dataset.d === S.mashNext); }
+      { const du = S.mode === 'play' ? S.duel || '' : '', mash = du === 'mash' || du === 'lids', k = du + (mash ? S.mashNext : ''); if (k !== lastDu) { if (!k !== !lastDu) { lastDu = k; padShow(); } lastDu = k; const p = $('pad'); p.classList.toggle('mash', mash); p.classList.toggle('fly', du === 'fly'); p.classList.toggle('glide', du === 'glide'); for (const q of ['step', 'touch', 'slide']) p.classList.toggle(q, du === q); stage.classList.toggle('kplay', !!S.play); stage.classList.toggle('gliding', du === 'glide'); stage.classList.toggle('flying', du === 'fly'); stage.classList.toggle('skyboss', du === 'fly' && !!S.boss); stage.classList.toggle('mashing', mash); for (const b of p.querySelectorAll('[data-d]')) b.classList.toggle('go', mash && +b.dataset.d === S.mashNext); }
         const ga = S.mode === 'play' && S.gauge !== null && S.gauge !== undefined ? Math.round(Math.min(1, S.gauge) * 100) : -1; if (ga !== lastGa) { lastGa = ga; $('gauge').classList.toggle('on', ga >= 0); if (ga >= 0) $('gauge').firstElementChild.style.transform = 'scaleX(' + ga / 100 + ')'; }
         const li = Math.round((S.lidK || 0) * 200) / 2; if (li !== lastLi) { lastLi = li; for (const [id, s] of [['duT', -1], ['duB', 1]]) { const e = $(id); e.style.visibility = li > 0 ? 'visible' : 'hidden'; e.style.transform = 'translateY(' + s * (100 - li) + '%)'; } } }
       { const c = S.mode === 'play' && S.dawn > 0; if (c !== lastClear) { lastClear = c; stage.classList.toggle('clearing', c); if (c) $('caption').classList.remove('on'); } }   /* 夜をクリアした場面では、遊ぶための表示をしまう */
       if (winHud !== (S.cine === 'win')) { winHud = S.cine === 'win'; $('hud').classList.toggle('win', winHud); }   /* 見せ場の間は、点数などを隠す */
+      // 助かる回数: 目が全部とじると、おしまい
+      { const n = Math.max(0, S.lives) + (S.mode === 'fall' ? 0 : 1), max = Math.max(2, n), k = n + '/' + max; if (k !== lastEye) { const was = parseInt(lastEye) || 0, e = $('eyes2'); lastEye = k; e.classList.toggle('last', n === 1); e.setAttribute('aria-label', '目を覚ましていられる回数 のこり' + n);
+        e.innerHTML = Array.from({ length: max }, (_, i) => i < n ? '<svg viewBox="0 0 28 22" class="o' + (was && i >= was ? ' ep' : '') + '"><path d="M2 11C8 3 20 3 26 11C20 19 8 19 2 11Z"/><circle cx="14" cy="11" r="5"/><circle cx="14" cy="11" r="2.4"/></svg>' : '<svg viewBox="0 0 28 22" class="c' + (was && i < was ? ' ep' : '') + '"><path d="M2 9C8 16 20 16 26 9M8 14l-2 4M14 15v4M20 14l2 4"/></svg>').join(''); } }
       // 今きいている効き目（下に小さな札。残りの長さを線で見せる）。変わった時だけ書く
       { const C = window.CFG, list = [['ride', S.ride, C.rideTime, 'ride'], ['power', S.power, C.powerTime, 'power'], ['shield', S.shield, 1, 'shield'], ['dbl', S.dbl, C.doubleTime, 'double'], ['magnet', S.magnet, C.magnetTime, 'magnet'], ['calm', S.calm, C.calmTime, 'calm'], ['drowsy', S.drowsy, C.drowsyTime, 'drowsy'], ['heavy', S.heavy, C.heavyTime, 'heavy']];
         let key = '', h = ''; if (S.mode === 'play') for (const [id, v, max, nm] of list) if (v > 0) { const w = Math.ceil(Math.min(1, v / max) * 10) * 10; key += id + w; h += '<span class="bf' + (id === 'drowsy' || id === 'heavy' ? ' bad' : '') + '"><b>' + window.FXNAME[nm] + '</b><i style="width:' + w + '%"></i></span>'; }
@@ -154,7 +182,7 @@
       // 倍率（布団が近いほど上がる × 続けて取った数）
       const mul = (G().pullMul() * (1 + Math.max(0, S.combo - 1) * window.CFG.comboStep)).toFixed(1), mk = mul + '/' + S.combo;
       if (mk !== lastMul) { lastMul = mk; const c = $('combo'); c.classList.add('on'); if (S.combo > lastCombo) { c.classList.remove('up'); void c.offsetWidth; c.classList.add('up'); } lastCombo = S.combo; c.classList.toggle('hot', +mul >= 4); c.textContent = '×' + mul + (S.combo >= 2 ? '　' + S.combo + 'れんぞく' : ''); }
-      { const f = S.flip ? 'あと' : '布団まで'; if (f !== lastFlip) { lastFlip = f; $('gapLab').textContent = f; } }   // 最後のボスの間、布団は前にいる
+      { const f = S.flip ? 'なだれ' : '布団まで'; if (f !== lastFlip) { lastFlip = f; $('gapLab').textContent = f; } }   // 最後のボスの間、布団は前にいる
       const gp = Math.max(0, Math.ceil(S.gap));
       if (gp !== lastGap) { lastGap = gp; $('gapNum').textContent = gp; $('gapBox').classList.toggle('hot', S.gap < 5); }
       const gw = (Math.max(0, Math.min(1, S.gap / window.CFG.gapMax)) * 100).toFixed(0) + '%'; if (gw !== lastGw) { lastGw = gw; $('gapFill').style.width = gw; }   // 変わった時だけ書く（毎コマ書くと、画面の作り直しが起きて重い）
@@ -180,11 +208,11 @@
       window.SND && window.SND.music('result'); SND(r.newBest ? 'best' : 'result');
       if (r.clear) r.rank = { ...r.rank, name: '眠らない塔の主', line: '登りきった。今日は、ゆっくり寝よう。' };
       drawCard(r);
-      $('msg').textContent = '';
+      $('msg').textContent = ''; $('rankBox').textContent = ''; if (G().S.ranked && window.GHRank) window.GHRank.finish(r.score, $('rankBox'), r.log); else if (UI.rankOpen === true && G().S.lv >= 1) $('rankBox').innerHTML = '<p class="no">' + (r.course === 'omote' ? 'おまけありの回なので、順位には入りません' : 'この遊び方は、順位には入りません') + '</p>';   // イベントの順位
       // 次の称号まで、あといくつか（目標を目の前に置く）
       const nx = window.RANKS.filter(k => !k.hide && /^nights>=\d+$/.test(k.if)).map(k => +k.if.slice(8)).filter(n => n > r.nights).sort((a, b) => a - b)[0];
-      $('next').innerHTML = r.end >= 2 ? '裏ボスもたおした' : r.end ? (r.from ? '第1夜から通して走ると、裏ボスに会えるかも' : r.hitsAt <= window.CFG.kageHits ? '裏ボスを、あと少しでたおせた' : 'ぶつかった数 <b>' + r.hitsAt + '</b>回。<b>' + window.CFG.kageHits + '</b>回までなら、裏ボスが出る') : r.course !== 'omote' ? '' : r.last ? '最初の画面の「夜」で「最後」を選ぶと、ここから始められる' : nx ? '次の称号まで、あと<b>' + (nx - r.nights) + '</b>夜' : '';
-      $('misRes').innerHTML = (r.misDone ? '<span class="lv">お題クリア ' + r.misDone + '</span><span class="tx">点が +' + Math.round((G().misMul() - 1) * 100) + '% に</span>' : misHtml(r.mis)); $('misRes').classList.toggle('done', !!r.misDone);
+      $('next').innerHTML = r.end >= 2 ? '裏ボスもたおした' : r.end ? (r.hitsAt <= window.CFG.kageHits ? '裏ボスを、あと少しでたおせた' : 'ぶつかった数 <b>' + r.hitsAt + '</b>回。<b>' + window.CFG.kageHits + '</b>回までなら、裏ボスが出る') : r.course !== 'omote' ? '' : nx ? '次の称号まで、あと<b>' + (nx - r.nights) + '</b>夜' : '';
+      $('misRes').innerHTML = (r.misDone ? '<span class="lv">お題クリア ' + r.misDone + '</span><span class="tx">つぎは、' + esc(r.mis.text) + '</span>' : misHtml(r.mis)); $('misRes').classList.toggle('done', !!r.misDone);
       setTimeout(() => { stage.classList.remove('shut', 'slowshut'); show($('hud'), false); show($('ending'), false); show($('sResult'), true); window.ghTrack && window.ghTrack('result_view'); $('sResult').querySelector('.scroll').scrollTop = 0; const sr = $('sResult'); sr.classList.remove('in'); void sr.offsetWidth; sr.classList.add('in'); }, 260);
       try { window.ghTrack && window.ghTrack('result_view', { score: r.score, nights: r.nights }); } catch (e) { }
     },
@@ -298,7 +326,7 @@
   // ---- 着せかえ・部屋 ----
   const PLAN = ['', 'おやつプラン', 'ごはんプラン', 'ごちそうプラン'];
   const COURSES = [
-    { id: 'omote', name: 'いつもの夜', line: '8つの夜をこえて、最後のボスへ', chips: ['場所8つ', 'ボス4体'] },
+    { id: 'omote', name: 'いつもの夜', line: '8つの夜をこえて、最後のボスへ', chips: ['場所8つ', 'ボスは毎回入れかわる'] },
     ...(window.CFG.endless ? [{ id: 'endless', name: 'エンドレス', line: 'つかまるまで、どこまでも', chips: ['どんどん速くなる'], shut: window.CFG.endless < 2 }] : []),
     { id: 'ura', name: '裏の夜', line: 'ここだけの場所を走る、もう1つの夜', chips: ['新しい場所2つ', '新しいボス2体'], m: 2 },
   ];
@@ -309,40 +337,16 @@
   function drawCourses() {
     const s = G().save, cur = curCourse(), c = COURSES.find(x => x.id === cur);
     // 今えらんでいる夜を、1行で
-    const sn = Math.min(s.startNight | 0, Math.min(s.bestNight | 0, window.NIGHTS.length));
-    $('nowLine').style.display = cur === 'omote' && !sn ? 'none' : '';   // いつもの始め方の時は、何も書かない
-    $('nowLine').textContent = c.name + (cur === 'omote' && sn > 0 ? '・' + (sn >= window.NIGHTS.length ? '最後の夜' : '第' + (sn + 1) + '夜') + 'から' : '');
-    $('courseMsg').textContent = '';
-    $('mission').innerHTML = misHtml(G().misNow());
+    $('nowLine').style.display = cur === 'omote' ? 'none' : '';   // いつもの始め方の時は、何も書かない
+    $('nowLine').textContent = c.name;
     const b = cur === 'ura' ? s.bestUra : s.best;
-    $('towerSub').textContent = s.towerTime ? '★ ' + clockText(s.towerTime) : s.rushTop ? '最高 ' + s.rushTop + '階' : 'ボス' + window.TOWER.length + '体';
     $('best').innerHTML = b ? '自己ベスト<b>' + b.toLocaleString() + '</b>点' + (cur === 'omote' ? '（' + (s.kage ? '裏ボスもたおした' : s.clear ? '全部の夜をこえた' : s.bestNight + 'つの夜をこえた') + '）' : '') : '';
-    drawFoe();
+    drawPlain(); const rm = s.room || 'washitsu'; if ($('sDress').classList.contains('hide') && G().room !== rm) G().setRoom(rm);
   }
-  // ---- 最初の画面の、相手の切りかえ（左右の矢印で、うしろにいる相手がその場で入れかわる）----
-  let foeId = '', faceFor = '', winHud = false;
+  let faceFor = '', winHud = false;
   const wearId = () => G().save.wear || 'kuro';
-  const foeOf = id => window.ROOMS.find(r => r.id === id) || window.ROOMS[0];
   const foeLock = o => (o.m || 0) > G().memberLv();
-  const foeLocked = () => !!foeId && foeLock(foeOf(foeId));
-  function drawFoe() {
-    if (!foeId || !$('sDress').classList.contains('hide')) { if (!foeId) G().setRoom(G().save.room || 'washitsu'); foeId = G().room; }
-    const o = foeOf(foeId), lock = foeLock(o), [name, sub] = split(o);
-    if (G().room !== o.id) G().setRoom(o.id, true);
-    $('foeName').innerHTML = '<b>' + esc(name) + '</b><span' + (lock ? ' class="pl"' : '') + '>' + (lock ? '★ ' + PLAN[o.m] + 'のおまけ' : esc(sub || 'いつもの相手')) + '</span>';
-    $('foeDots').innerHTML = window.ROOMS.map(r => '<i class="' + (r.id === o.id ? 'on' : '') + '"></i>').join('');
-    $('sTitle').classList.toggle('locked', lock);
-  }
-  function stepFoe(d) {
-    const L = window.ROOMS, i = L.indexOf(foeOf(foeId)), o = L[(i + d + L.length) % L.length];
-    foeId = o.id; G().setRoom(o.id, true);
-    if (!foeLock(o)) { G().save.room = o.id; G().keep(); }
-    $('courseMsg').textContent = ''; drawFoe();
-    const e = $('foeName'); e.classList.remove('in'); void e.offsetWidth; e.classList.add('in');
-  }
-  // 持っていない相手を出したまま始めようとした時は、始めずに知らせる
   function tryStart() {
-    if (foeLocked()) { const o = foeOf(foeId); SND('locked'); $('courseMsg').textContent = '「' + split(o)[0] + '」は、' + PLAN[o.m] + 'のおまけです。'; return; }
     UI.startGame();
   }
   // ---- 眠らない塔の入口: 上の階から順に、待っているボスの絵を並べる ----
@@ -363,7 +367,7 @@
   const thumbs = {};
   const say = t => { const e = $('dressMsg'); e.textContent = t; e.classList.toggle('on', !!t); clearTimeout(msgT); if (t) msgT = setTimeout(() => e.classList.remove('on'), 2600); };
   const split = o => { const m = /^(.+)（(.+)）$/.exec(o.name); return m ? [m[1], m[2]] : [o.name, o.sub || '']; };
-  const lockAttr = (o, lv) => { const far = o.far, byRank = o.rank && (o.m || 0) <= lv, rk = o.rank && window.RANKS.find(r => r.id === o.rank); return ' data-lock="' + (far ? 'far' : byRank ? 'rank' : 'm' + (o.m || 0)) + '" data-rank="' + (rk ? esc(rk.name) : '') + '"'; };
+  const lockAttr = (o, lv) => { const byRank = o.rank && (o.m || 0) <= lv, rk = o.rank && window.RANKS.find(r => r.id === o.rank); return ' data-lock="' + (byRank ? 'rank' : 'm' + (o.m || 0)) + '" data-rank="' + (rk ? esc(rk.name) : '') + '"'; };
   // 服のカードの絵。まとめて撮ると止まるので、1枚ずつ
   const wearPic = {}; let wearQ = 0;
   function fillWear() { clearTimeout(wearQ); const im = [...document.querySelectorAll('.wv:not([src])')][0]; if (!im || $('sDress').classList.contains('hide')) return; const id = im.dataset.w; if (!wearPic[id]) { try { wearPic[id] = G().wearShot(id, 200, 224).toDataURL('image/jpeg', 0.82); } catch (e) { return; } } im.src = wearPic[id]; wearQ = setTimeout(fillWear, 30); }
@@ -377,8 +381,8 @@
   }
   function drawDress() {
     const s = G().save, lv = G().memberLv(), sd = $('sDress'); let h = '';
-    sd.dataset.view = dview; $('dressTitle').textContent = VIEWS[dview];
-    $('dressTabs').innerHTML = Object.keys(VIEWS).map(k => '<button data-tab="' + k + '" class="' + (k === dview ? 'on' : '') + '">' + VIEWS[k] + '</button>').join('');
+    sd.dataset.view = dview; $('dressTitle').textContent = '設定';
+    $('dressTabs').innerHTML = Object.keys(VIEWS).map(k => '<button data-tab="' + k + '" class="' + (k === dview ? 'on' : '') + '">' + VIEWS[k] + '</button>').join('') + '<button data-tab="book">図鑑</button>';
     const hex = n => '#' + ('00000' + n.toString(16)).slice(-6);
     const head = (t, note, gold) => '<div class="gh' + (gold ? ' gold' : '') + '"><b>' + t + '</b>' + (note ? '<span>' + note + '</span>' : '') + '</div>';
     const sw = (key, o) => key === 'wear' ? 'background:linear-gradient(135deg,' + hex(o.shirt) + ' 55%,' + hex(o.pants) + ' 55%)' : key === 'futon' ? 'background:' + hex(o.cover) : 'background:radial-gradient(circle,#fff 12%,' + (o.id === 'daidai' ? '#ff9a2a' : hex(o.color)) + ' 60%,#000 100%)';
@@ -411,15 +415,9 @@
         h += '<button class="mode' + (c.id === cur ? ' on' : '') + (lock ? ' lock' : '') + '" data-key="course" data-id="' + c.id + '"' + (c.shut ? ' data-lock="shut"' : lock ? lockAttr(c, lv) : '') + '><b>' + esc(c.name) + '</b><span class="ds">' + esc(c.line) + '</span><span class="chips">' + c.chips.map(x => '<i>' + x + '</i>').join('') + '</span>'
           + '<span class="rt">' + (c.shut ? IC.lock + 'まだ開いていない' : lock ? IC.lock + '★ ' + PLAN[c.m] : best ? 'ベスト<em>' + best.toLocaleString() + '</em>点' : '') + '</span><i class="bd">' + IC.ok + '</i></button>';
       }
-      // 始める夜（いつもの夜だけ）。こえたことのある夜まで選べる
-      const top = Math.min(s.bestNight | 0, window.NIGHTS.length), sn = Math.min(s.startNight | 0, top), off = cur !== 'omote';
-      h += head('始める夜', off ? '「いつもの夜」のときだけ選べる' : 'こえたことのある夜から始められる') + '<div class="nights' + (off ? ' off' : '') + '">';
-      [...window.NIGHTS, window.LAST_NIGHT].forEach((n, i) => { const far = i > top; h += '<button class="nt' + (i === sn && !off ? ' on' : '') + (far ? ' lock' : '') + '" data-key="startNight" data-id="' + i + '"' + (far ? ' data-lock="far"' : off ? ' data-lock="off"' : '') + '><b>' + (n.last ? '最後' : '第' + (i + 1) + '夜') + '</b><span>' + (far ? IC.lock : n.last ? 'ボス' : esc(n.name.replace(/の夜$/, ''))) + '</span></button>'; });
-      h += '</div>';
       h += '<div class="src">月額メンバーの合言葉は、最初の画面で入れられます。</div>';
     }
     $('dressBody').innerHTML = h;
-    const on = $('dressBody').querySelector('.nt.on'); if (on) on.parentElement.scrollLeft = Math.max(0, on.offsetLeft - 90);
   }
   // 上の絵: 主人公の画面は主人公に寄り、相手の画面は相手を見上げる。over を渡すと、まだ持っていない物を、ためした姿になる
   function dressShot(over) {
@@ -433,17 +431,17 @@
     $('dressTry').classList.toggle('on', !!over || !!tryRoom);
   }
   function openDress(v) { dview = v; tryRoom = ''; G().setRoom(G().save.room || 'washitsu'); drawDress(); show($('sDress'), true); $('dressBody').scrollTop = 0; say(''); dressShot(); fillWear(); }
-  function closeDress() { tryRoom = ''; G().setRoom(G().save.room || 'washitsu'); G().applySkins(); foeId = ''; drawCourses(); }
+  function closeDress() { tryRoom = ''; G().setRoom(G().save.room || 'washitsu'); G().applySkins(); drawCourses(); }
 
   // ---- ボタン ----
   function wire() {
     // 最初の画面は、どこを押しても始まる（ボタンとリンクは別）
     const startTap = e => { if ($('sTitle').classList.contains('hide') || e.target.closest('.ui')) return; e.preventDefault(); tryStart(); };
     $('sTitle').addEventListener('click', startTap);
-    addEventListener('keydown', e => { if ((e.code === 'Space' || e.code === 'Enter') && !$('sTitle').classList.contains('hide') && !(e.target.closest && e.target.closest('input,button,a')) && $('sBook').classList.contains('hide') && $('sDress').classList.contains('hide') && $('sTower').classList.contains('hide')) tryStart(); else if ((e.code === 'ArrowLeft' || e.code === 'ArrowRight') && !$('sTitle').classList.contains('hide') && $('sBook').classList.contains('hide') && $('sDress').classList.contains('hide') && $('sTower').classList.contains('hide')) { SND('click'); stepFoe(e.code === 'ArrowLeft' ? -1 : 1); } else if (e.code === 'Escape') { if (!$('sBook').classList.contains('hide') || !$('sDress').classList.contains('hide')) { const wasDress = !$('sDress').classList.contains('hide'); show($('sBook'), false); show($('sDress'), false); if (wasDress) closeDress(); } else UI.pause($('sPause').classList.contains('hide')); } });
+    addEventListener('keydown', e => { if ((e.code === 'Space' || e.code === 'Enter') && !$('sTitle').classList.contains('hide') && !(e.target.closest && e.target.closest('input,button,a')) && $('sBook').classList.contains('hide') && $('sDress').classList.contains('hide') && $('sTower').classList.contains('hide')) tryStart(); else if (e.code === 'Escape') { if (!$('sBook').classList.contains('hide') || !$('sDress').classList.contains('hide')) { const wasDress = !$('sDress').classList.contains('hide'); show($('sBook'), false); show($('sDress'), false); if (wasDress) closeDress(); } else UI.pause($('sPause').classList.contains('hide')); } });
     for (const b of document.querySelectorAll('#pad button')) {   // 押した瞬間に動く（はなすのを待たない）。手すりの間は、押している長さもきく
       const d = +b.dataset.d, v = +b.dataset.v, u = b.dataset.u;
-      b.addEventListener('pointerdown', e => { e.preventDefault(); if (u) G().up(true); else if (v) G().lift(v); else { G().steer(d); G().hold(d, true); } b.classList.add('on'); }); for (const t of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(t, () => { if (u) G().up(false); else if (d) G().hold(d, false); b.classList.remove('on'); }); b.addEventListener('contextmenu', e => e.preventDefault());
+      b.addEventListener('pointerdown', e => { e.preventDefault(); if (u) G().S.duel === 'step' ? G().S.boss && window.DBG.BK.press(0) : G().up(true); else if (v) G().lift(v); else { G().steer(d); G().hold(d, true); } b.classList.add('on'); }); for (const t of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(t, () => { if (u) G().up(false); else if (d) G().hold(d, false); b.classList.remove('on'); }); b.addEventListener('contextmenu', e => e.preventDefault());
     }
     $('bPad').onclick = () => { SND('click'); G().save.noPad = !G().save.noPad; G().keep && G().keep(); padShow(); };
     $('bPause').onclick = () => { SND('click'); UI.pause(true); };
@@ -456,27 +454,23 @@
     $('pickList').onclick = e => { const b = e.target.closest('.pw'); if (!b || performance.now() - pickAt < 450) return; SND('rare'); show($('sPick'), false); padShow(); show($('bPause'), true); G().choosePower(+b.dataset.i); };
     $('bEnd').onclick = () => { SND('click'); G().endSkip(); };
     $('bHome').onclick = () => { SND('click'); UI.toTitle(); };
-    $('bBook').onclick = () => { SND('click'); tab = 'items'; drawBook(); show($('sBook'), true); };
-    $('dressTabs').onclick = e => { const t = e.target.closest('button'); if (t) { SND('click'); openDress(t.dataset.tab); } };
-    $('bNight').onclick = () => { SND('click'); openDress('night'); };
-    $('bFoe').onclick = $('foeName').onclick = () => { SND('click'); openDress('foe'); };
-    $('foePrev').onclick = () => { SND('click'); stepFoe(-1); };
-    $('foeNext').onclick = () => { SND('click'); stepFoe(1); };
+    $('dressTabs').onclick = e => { const t = e.target.closest('button'); if (t) { SND('click'); if (t.dataset.tab === 'book') { tab = 'items'; drawBook(); show($('sBook'), true); return; } openDress(t.dataset.tab); } };
+    $('plainSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; SND('click'); G().save.plain = b.dataset.v === '1' ? 1 : 0; G().keep(); drawPlain(); };
     $('nowLine').onclick = () => { SND('click'); openDress('night'); };
-    $('bDress').onclick = () => { SND('click'); openDress('hero'); };
+    $('bSet').onclick = () => { SND('click'); openDress(dview || 'hero'); };
     $('bookTabs').onclick = e => { const t = e.target.closest('button'); if (t) { SND('click'); tab = t.dataset.tab; drawBook(); } };
     for (const b of document.querySelectorAll('[data-close]')) b.onclick = () => { SND('click'); show(b.parentElement, false); if (b.parentElement.id === 'sDress') closeDress(); };
     $('dressBody').onclick = e => {
       const o = e.target.closest('[data-key]'); if (!o) return;
       const key = o.dataset.key, look = key === 'wear' || key === 'futon' || key === 'eye', L = o.dataset.lock;
       if (L) {   // まだ持っていない物は、見本でためしに見られる
-        say(L === 'shut' ? 'エンドレスは、まだ開いていません。' : L === 'rank' ? '称号「' + o.dataset.rank + '」を取ると、もらえます。' : L === 'far' ? 'まだ、この夜をこえていません。' : L === 'off' ? '「いつもの夜」のときだけ選べます。' : L === 'm2' ? 'ごはんプラン（月1,100円）のおまけです。' : 'おやつプラン（月550円）のおまけです。');
+        say(L === 'shut' ? 'エンドレスは、まだ開いていません。' : L === 'rank' ? '称号「' + o.dataset.rank + '」を取ると、もらえます。' : L === 'm2' ? 'ごはんプラン（月1,100円）のおまけです。' : 'おやつプラン（月550円）のおまけです。');
         if (key === 'room') { tryRoom = o.dataset.id; G().setRoom(tryRoom, true); SND('click'); const top = $('dressBody').scrollTop; drawDress(); $('dressBody').scrollTop = top; dressShot(); return; }   /* 持っていない相手も、上の絵で見られる */
         SND(look ? 'click' : 'locked'); if (look) dressShot({ [key]: o.dataset.id }); return;
       }
-      const s = G().save; s[key] = key === 'startNight' ? +o.dataset.id : o.dataset.id; G().keep(); SND('click');
+      const s = G().save; s[key] = o.dataset.id; G().keep(); SND('click');
       if (key === 'room') { tryRoom = ''; G().setRoom(o.dataset.id); } else if (key === 'course') drawCourses(); else if (look) G().applySkins();
-      const top = $('dressBody').scrollTop, nl = $('dressBody').querySelector('.nights'), left = nl && nl.scrollLeft; drawDress(); $('dressBody').scrollTop = top; const n2 = $('dressBody').querySelector('.nights'); if (n2 && left !== null) n2.scrollLeft = left; say(''); fillWear();
+      const top = $('dressBody').scrollTop; drawDress(); $('dressBody').scrollTop = top; say(''); fillWear();
       if (look || key === 'room') { dressShot(); $('dressTry').classList.remove('on'); }
     };
     $('bSave').onclick = async () => {
@@ -495,18 +489,16 @@
       $('msg').textContent = copied ? '画像をコピーしました。投稿の画面で貼りつけ（Ctrl+V）できます。' : '画像は「画像を保存」から付けられます。';
       window.open('https://x.com/intent/post?text=' + encodeURIComponent(text), '_blank', 'noopener');
     };
-    // パソコン: マウスで引っぱっても、ホイールでも動かせる。相手の名前の所は、横に払うと入れかわる
+    // パソコン: マウスで引っぱっても、ホイールでも動かせる
     let dg = null, killClick = 0;
     addEventListener('pointerdown', e => {
-      const foe = e.target.closest('#foe'); if (foe) { dg = { foe, x: e.clientX, y: e.clientY }; return; }
-      if (e.pointerType !== 'mouse' || e.button) return; const el = e.target.closest('.nights') || e.target.closest('.scroll'); if (el) dg = { el, x: e.clientX, y: e.clientY, l: el.scrollLeft, t: el.scrollTop, h: el.classList.contains('nights') };
+      if (e.pointerType !== 'mouse' || e.button) return; const el = e.target.closest('.scroll'); if (el) dg = { el, y: e.clientY, t: el.scrollTop };
     });
-    addEventListener('pointermove', e => { if (!dg || !dg.el) return; const dx = e.clientX - dg.x, dy = e.clientY - dg.y; if (!dg.on && Math.abs(dg.h ? dx : dy) < 6) return; dg.on = true; dg.el.classList.add('drag'); if (dg.h) dg.el.scrollLeft = dg.l - dx; else dg.el.scrollTop = dg.t - dy; });
-    const up = e => { if (!dg) return; if (dg.el) { dg.el.classList.remove('drag'); if (dg.on) killClick = performance.now(); } else { const dx = e.clientX - dg.x; if (e.type === 'pointerup' && Math.abs(dx) > 34) { killClick = performance.now(); SND('click'); stepFoe(dx < 0 ? 1 : -1); } } dg = null; };
+    addEventListener('pointermove', e => { if (!dg) return; const dy = e.clientY - dg.y; if (!dg.on && Math.abs(dy) < 6) return; dg.on = true; dg.el.classList.add('drag'); dg.el.scrollTop = dg.t - dy; });
+    const up = () => { if (!dg) return; dg.el.classList.remove('drag'); if (dg.on) killClick = performance.now(); dg = null; };
     addEventListener('pointerup', up); addEventListener('pointercancel', up);
     addEventListener('click', e => { if (performance.now() - killClick < 60) { e.preventDefault(); e.stopPropagation(); } }, true);
     addEventListener('dragstart', e => { if (e.target.closest('.scroll')) e.preventDefault(); });
-    $('dressBody').addEventListener('wheel', e => { const n = e.target.closest('.nights'); if (!n || Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return; const l = n.scrollLeft; n.scrollLeft += e.deltaY; if (n.scrollLeft !== l) e.preventDefault(); }, { passive: false });
     // リンクを押しても、ゲームが始まらないようにする
     for (const a of document.querySelectorAll('.links a')) a.addEventListener('click', e => e.stopPropagation());
   }

@@ -24,14 +24,14 @@
   }
   // 曲。最初の画面と結果は、オルゴール（布団のさそい）。走っている間は、場所・ボス・乗り物・夜明けで変わる
   // 場所の曲は、切れ目なくくり返すように、頭と終わりに余分を付けた形（tools/build_music.py）。LOOP = くり返す所の始まりと終わり（秒）
-  const LOOP = /*LOOP*/{ yashiki: [0.15, 40.15], machi: [0.15, 44.79079], sando: [0.15, 35.53952], yane: [0.15, 48.41816], eki: [0.15, 49.79376], umi: [0.15, 45.31585], koubou: [0.15, 46.40392], kumo: [0.15, 34.03236], tou: [0.15, 37.91129], boss: [0.15, 37.49163], daioh: [0.15, 24.76034], ride: [0.15, 37.48333], hon: [0.15, 43.29608], studio: [0.15, 52.89723], last: [0.15, 56.46399], kage: [0.15, 54.99005], end: [0.15, 36.15] }/*END*/;
+  const LOOP = /*LOOP*/{ yashiki: [0.15, 40.15], machi: [0.15, 44.79079], sando: [0.15, 35.53952], yane: [0.15, 48.41816], eki: [0.15, 49.79376], umi: [0.15, 45.31585], koubou: [0.15, 46.40392], kumo: [0.15, 34.03236], tou: [0.15, 37.91129], boss: [0.15, 37.49163], daioh: [0.15, 24.76034], ride: [0.15, 37.48333], hon: [0.15, 43.29608], studio: [0.15, 52.89723], last: [0.15, 56.46399], kage: [0.15, 30.15], end: [0.15, 36.15] }/*END*/;
   const VOLM = { clear: 0.62, ride: 0.52 }, tracks = {}, posOf = {};
   let cur = null, wantT = '';
   function track(n) {   // 曲を取りよせる（1回だけ。使わなくなった古い曲は、少しずつ手ばなす）
     let t = tracks[n]; if (t) { t.at = performance.now(); return t; }
     t = tracks[n] = { n, buf: null, at: performance.now() };
     const keys = Object.keys(tracks).filter(k => k !== wantT && !(cur && cur.n === k)); if (keys.length > 3) { keys.sort((a, b) => tracks[a].at - tracks[b].at); for (const k of keys.slice(0, keys.length - 3)) if (k !== n) delete tracks[k]; }
-    fetch('assets/music/' + n + '.mp3?v=1').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => new Promise((ok, ng) => ctx.decodeAudioData(b, ok, ng))).then(b => { t.buf = b; if (wantT === n) applyMusic(); }).catch(() => { delete tracks[n]; if (wantT === n) setTimeout(() => { if (wantT === n) applyMusic(); }, 3000); });
+    fetch('assets/music/' + n + '.mp3?v=3').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => new Promise((ok, ng) => ctx.decodeAudioData(b, ok, ng))).then(b => { t.buf = b; if (wantT === n) applyMusic(); }).catch(() => { delete tracks[n]; if (wantT === n) setTimeout(() => { if (wantT === n) applyMusic(); }, 3000); });
     return t;
   }
   const runVol = () => (VOLM[wantT] || MUSIC.play) + 0.1 * tense;

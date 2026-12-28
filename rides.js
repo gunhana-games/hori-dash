@@ -183,5 +183,5 @@ export function makeRides(X) {
     if (z.kind === 'gita') { const n = objs.find(q => !q.done && q.z > S.z); if (n) { if (n.k === 'bar') { if (n.z - S.z < S.speed * CFG.rideSpeed * 0.2) X.jump(); } else S.tx = LANES[n.l]; } return true; }
     return false;
   }
-  return { mats, chunk, fillPlane, fillGita, enter, leave, glide, step, pose, clear, bot, objs, get tools() { return [plane, pick].filter(Boolean); }, songName: () => song && song.n };
+  return { strum, mats, chunk, fillPlane, fillGita, enter, leave, glide, step, pose, clear, bot, objs, get tools() { return [plane, pick].filter(Boolean); }, songName: () => song && song.n };
 }

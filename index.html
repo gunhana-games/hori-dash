@@ -24,10 +24,11 @@
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{margin:0;height:100%;background:#04050a;overflow:hidden;overscroll-behavior:none}
   body{font-family:var(--maru);color:var(--ink);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-  #stage{position:fixed;inset:0;margin:auto;width:min(100vw,calc(100dvh*0.62));height:100dvh;overflow:hidden;touch-action:none;background:var(--navy)}
+  #stage{position:fixed;inset:0;margin:auto;width:min(100vw,calc(100dvh*0.62));height:100dvh;overflow:hidden;overflow:clip;touch-action:none;background:var(--navy)}   /* clip = 名前の欄を押した時などに、枠ごとずれないように */
   #stage.wide{overflow:visible}
   #gl{position:absolute;left:calc(-1*var(--o));top:0;width:calc(100% + 2*var(--o));height:100%;display:block}
   #vig{position:absolute;inset:0 calc(-1*var(--o));pointer-events:none;background:radial-gradient(ellipse 90% 70% at 50% 48%,#0000 55%,#04060ecc 100%);z-index:1}
+  #jiri{position:absolute;top:0;left:calc(-1*var(--o));width:calc(100% + 2*var(--o));height:100%;z-index:24;pointer-events:none;display:none}   /* 裏ボスが割りこむ時の、画面の乱れ */
   #load{position:absolute;inset:0;display:grid;place-items:center;font-size:16px;background:var(--navy);z-index:50}
   button{font-family:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
   .hide{display:none!important}
@@ -36,6 +37,9 @@
   #hud{position:absolute;inset:0;pointer-events:none;z-index:5}
   #hud::before{content:'';position:absolute;left:calc(-1*var(--o));right:calc(-1*var(--o));top:0;height:calc(170px + env(safe-area-inset-top));background:linear-gradient(#070918b0,#07091870 60%,#07091800)}
   #score{position:absolute;top:calc(44px + env(safe-area-inset-top));left:0;right:0;text-align:center;font:400 36px/1.1 var(--dela);letter-spacing:.01em;text-shadow:0 3px 0 #0008,0 0 18px #000a}
+  /* 助かる回数（目のしるし。開いている = のこり、とじた = 使った） */
+  #eyes2{position:absolute;top:calc(60px + env(safe-area-inset-top));right:10px;display:flex;gap:3px} #eyes2 svg{width:25px;height:20px;fill:none;stroke:#fff;stroke-width:2.200;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1px 1px #000c)} #eyes2 .o path{fill:#fff} #eyes2 .o circle{fill:#1f6fd0;stroke:none} #eyes2 .o circle+circle{fill:#07142c} #eyes2 .c{opacity:.6} #eyes2 .ep{animation:eyePop .5s cubic-bezier(.2,1.6,.4,1)} #eyes2.last .o{animation:eyeLast 1s ease-in-out infinite} #eyes2.last .o path{fill:#ffd9d0;stroke:#ff5a3a}
+  @keyframes eyePop{0%{transform:scale(2.4)}100%{transform:none}} @keyframes eyeLast{50%{transform:scale(1.16)}} @media (prefers-reduced-motion:reduce){#eyes2 svg{animation:none!important}}
   #score.long{font-size:29px;line-height:1.38}
   #score.bump{animation:bump .18s ease-out}
   @keyframes bump{0%{transform:scale(1.22);color:var(--gold)}100%{transform:scale(1)}}
@@ -150,7 +154,7 @@
   #logoA{width:46%;align-self:flex-start;margin:0 0 -5% 5%;animation:drop .5s cubic-bezier(.2,1.4,.4,1) both}
   #logoB{width:100%;animation:drop .55s .12s cubic-bezier(.2,1.4,.4,1) both}
   @keyframes drop{0%{opacity:0;transform:translateY(-26px) scale(1.12)}100%{opacity:1;transform:none}}
-  #tapStart{font:400 23px/1 var(--dela);letter-spacing:.08em;animation:blink 1.4s ease-in-out infinite;color:#fff3cf;text-shadow:0 3px 0 #000c,0 0 18px #ffb84a99;margin-bottom:14px}
+  #tapStart{font:400 min(27px,7.2vw)/1 var(--dela);letter-spacing:.08em;animation:blink 1.4s ease-in-out infinite;color:#fff3cf;text-shadow:0 3px 0 #000c,0 0 18px #ffb84a99;margin-bottom:14px}
   @keyframes blink{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.55;transform:scale(.97)}}
   .mis{display:flex;align-items:center;gap:8px;max-width:330px;margin:0 auto 10px;padding:6px 12px 6px 7px;border-radius:999px;background:rgba(10,12,30,.62);border:1px solid rgba(255,255,255,.16);font-size:12.5px;line-height:1.2;white-space:nowrap} .mis:empty{display:none}
   .mis .lv{flex:none;padding:4px 8px;border-radius:999px;background:var(--gold);color:#201400;font-weight:700;font-size:11px} .mis .tx{overflow:hidden;text-overflow:ellipsis} .mis .pg{flex:none;font:400 13px/1 var(--dela);color:var(--gold)} .mis.done{border-color:var(--gold)}
@@ -190,20 +194,20 @@
   #dressTry{position:absolute;left:10px;top:10px;font:400 12px/1 var(--dela);background:var(--red);color:#fff;border-radius:8px;padding:5px 8px;opacity:0;transition:opacity .15s} #dressTry.on{opacity:1}
   #dressMsg{position:absolute;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translate(-50%,12px);white-space:nowrap;padding:10px 16px;font-size:12.5px;font-weight:700;color:var(--navy);background:var(--gold);border-radius:999px;box-shadow:0 6px 18px #000a;opacity:0;pointer-events:none;transition:opacity .18s,transform .18s} #dressMsg.on{opacity:1;transform:translate(-50%,0)}
   #sDress[data-view=night] #dressBox{display:none}
-  .seg{display:grid;grid-template-columns:repeat(3,1fr);width:calc(100% - 28px);margin:2px 14px 6px;padding:3px;border-radius:12px;background:#ffffff12;flex:none}
+  .seg{display:grid;grid-template-columns:repeat(4,1fr);width:calc(100% - 28px);margin:2px 14px 6px;padding:3px;border-radius:12px;background:#ffffff12;flex:none}
   .seg button{border:0;background:none;border-radius:9px;padding:8px 0;font-size:13.5px;font-weight:700;opacity:.7;transition:background .15s,opacity .15s} .seg button.on{background:var(--ink);color:var(--navy);opacity:1}
   .gh{display:flex;align-items:baseline;gap:10px;margin:18px 0 10px;padding-bottom:7px;border-bottom:1px solid #ffffff24} .gh:first-child{margin-top:6px}
   .gh b{font:600 16px/1.2 var(--min);letter-spacing:.06em} .gh span{font-size:11px;opacity:.6} .gh.gold b{color:var(--gold);font:700 13.5px/1.2 var(--maru);letter-spacing:0} .gh.gold{border-color:#ffc94a55}
   .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-  .tile,.mode,.room,.nt{position:relative;border:1.5px solid #ffffff24;background:#ffffff0b;color:inherit;font-family:inherit;transition:transform .07s,border-color .15s,background .15s}
-  .tile:active,.mode:active,.room:active,.nt:active{transform:scale(.97)}
+  .tile,.mode,.room{position:relative;border:1.5px solid #ffffff24;background:#ffffff0b;color:inherit;font-family:inherit;transition:transform .07s,border-color .15s,background .15s}
+  .tile:active,.mode:active,.room:active{transform:scale(.97)}
   .tile{border-radius:14px;padding:12px 2px 9px;text-align:center;white-space:nowrap;overflow:hidden}
   .tile .sw{display:block;width:46px;height:46px;border-radius:50%;margin:0 auto 7px;box-shadow:inset 0 0 0 2px #ffffff40,0 3px 8px #0008}
   .tile .nm{display:block;font-size:11.5px;font-weight:700;letter-spacing:-.02em} .tile .sb{display:block;font-size:10px;opacity:.6;margin-top:1px}
   .bd{position:absolute;top:6px;right:6px;width:18px;height:18px;border-radius:50%;display:none;align-items:center;justify-content:center;font-style:normal}
   .bd svg{width:12px;height:12px;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;fill:currentColor}
   .on>.bd{display:flex;background:var(--gold);color:var(--navy)} .lock>.bd{display:flex;background:#0b0f1c;color:#ffffffb0;box-shadow:0 0 0 1px #ffffff30} .lock>.bd svg{stroke-width:2;width:10px;height:10px}
-  .tile.on,.mode.on,.room.on,.nt.on{border-color:var(--gold);background:#ffc94a1f}
+  .tile.on,.mode.on,.room.on{border-color:var(--gold);background:#ffc94a1f}
   .tile.lock .sw{filter:saturate(.75) brightness(.8)} .tile.lock .nm{opacity:.7}
   .mode{display:grid;grid-template-columns:1fr auto;gap:3px 10px;width:100%;border-radius:16px;padding:14px 40px 13px 16px;margin-bottom:8px;text-align:left}
   .mode b{font:600 19px/1.2 var(--min);letter-spacing:.05em} .mode .ds{grid-column:1/-1;font-size:12px;opacity:.75;white-space:nowrap}
@@ -211,18 +215,21 @@
   .mode .rt{grid-row:1;grid-column:2;align-self:center;font-size:10.5px;opacity:.85;white-space:nowrap;display:flex;align-items:center;gap:4px} .mode .rt em{font:400 14px/1 var(--dela);font-style:normal;color:var(--gold);margin:0 2px}
   .mode.lock .rt{color:var(--gold);font-weight:700;opacity:1} .mode.lock .rt svg{width:11px;height:11px;fill:currentColor;stroke:currentColor;stroke-width:2} .mode.lock>.bd{display:none} .mode>.bd{top:14px;right:14px}
   .mode.lock b,.mode.lock .ds{opacity:.75}
-  .nights{display:flex;gap:7px;overflow-x:auto;touch-action:pan-x;margin:0 -14px;padding:2px 14px 6px;scrollbar-width:none} .nights::-webkit-scrollbar{display:none}
-  @media (hover:hover) and (pointer:fine){ .nights{display:grid;grid-template-columns:repeat(4,1fr);overflow:visible;margin-left:0;margin-right:0;padding-left:0;padding-right:0} .nights .nt{min-width:0;width:auto} .scroll{scrollbar-width:thin;scrollbar-color:#ffffff40 transparent} .nights,.scroll{cursor:grab} .drag,.drag *{cursor:grabbing!important;user-select:none} }
+  @media (hover:hover) and (pointer:fine){ .scroll{scrollbar-width:thin;scrollbar-color:#ffffff40 transparent} .scroll{cursor:grab} .drag,.drag *{cursor:grabbing!important;user-select:none} }
   .tile .wv{display:block;width:calc(100% + 4px);margin:-12px -2px 7px;aspect-ratio:1/1.12;object-fit:cover;background:#141b33} .tile.lock .wv{filter:brightness(.75) saturate(.85)}
   /* 連打・空を飛ぶ間のボタン、ためる棒、閉じてくるまぶた */
   #padUD{display:none;flex-direction:column;gap:8px;position:absolute;left:50%;bottom:0;transform:translateX(-50%)} .flying #buffs,.flying #caption{visibility:hidden} .flying #guide{bottom:calc(112px + 2*clamp(62px,17.500vw,80px) + env(safe-area-inset-bottom))} .flying #gauge{bottom:calc(150px + 2*clamp(62px,17.500vw,80px) + env(safe-area-inset-bottom))} .mashing #guide{bottom:calc(178px + clamp(92px,27vw,118px) + env(safe-area-inset-bottom))} #pad.fly #padUD{display:flex} #pad.fly #padUD button{width:clamp(66px,19vw,86px);height:clamp(62px,17.500vw,80px);border-radius:24px}
   #padUp{display:none} #pad.glide{justify-content:center} #pad.glide [data-d]{display:none} #pad.glide #padUp{display:block;width:min(64%,260px);height:clamp(78px,22vw,100px);border-radius:32px} #pad #padUp svg{width:44px;height:44px} .gliding #caption,.gliding #buffs{visibility:hidden}
   #pad.mash button{width:clamp(92px,27vw,118px);height:clamp(92px,27vw,118px);opacity:.5;transition:none} #pad.mash button.go{opacity:1;background:#ffd23e;border-color:#fff;color:#1a1206;box-shadow:0 0 0 7px #ffd23e55,0 0 34px #ffd23ecc;transform:scale(1.08)} #pad.mash button.on{transform:scale(.9)}
+  .skyboss #gauge{left:112px;right:12px;top:calc(180px + env(safe-area-inset-top));bottom:auto!important;height:12px;border-width:2px} .skyboss #guide{bottom:calc(54px + env(safe-area-inset-bottom))!important}
+  /* 眠気の大王の遊び: ためる棒は上、ひと言は下。遊びごとに、使うボタンだけを出す */
+  .kplay #gauge{left:112px;right:12px;top:calc(180px + env(safe-area-inset-top));bottom:auto!important;height:12px;border-width:2px} .kplay #guide{bottom:calc(44px + env(safe-area-inset-bottom))!important;padding:0 58px} .kplay #caption,.kplay #buffs{visibility:hidden}
+  #pad.touch{display:none} #pad.step{justify-content:center;gap:14px} #pad.step #padUp{display:block;order:1} #pad.step [data-d="1"]{order:2} #pad.step #padUD{order:3}
+  #finder{position:absolute;left:0;top:0;display:none;border-radius:10px;border:2px solid #ffffff66;box-shadow:0 0 0 2px #0006;will-change:transform} #finder.on{display:block} #finder.off{opacity:.35} #finder i{position:absolute;width:30%;height:30%;border:5px solid #fff} #finder i:nth-child(1){left:-5px;top:-5px;border-width:5px 0 0 5px;border-radius:12px 0 0 0} #finder i:nth-child(2){right:-5px;top:-5px;border-width:5px 5px 0 0;border-radius:0 12px 0 0} #finder i:nth-child(3){left:-5px;bottom:-5px;border-width:0 0 5px 5px;border-radius:0 0 0 12px} #finder i:nth-child(4){right:-5px;bottom:-5px;border-width:0 5px 5px 0;border-radius:0 0 12px 0} #finder i:nth-child(5){left:50%;top:50%;width:9px;height:9px;margin:-5px;border:0;border-radius:50%;background:#ff3b30}
+  #photos{position:absolute;right:12px;bottom:calc(92px + env(safe-area-inset-bottom));display:none;gap:7px} #photos.on{display:flex} #photos canvas{box-sizing:content-box;width:54px;height:54px;border:5px solid #fff;border-bottom-width:15px;border-radius:3px;box-shadow:0 5px 12px #0009;animation:snapIn .32s cubic-bezier(.2,1.4,.4,1)} #photos canvas:nth-child(odd){rotate:-4deg} #photos canvas:nth-child(even){rotate:5deg} #photos .ng{animation:snapNg .7s forwards;filter:grayscale(1)} @keyframes snapIn{0%{transform:translate(-70px,-170px) scale(3)}} @keyframes snapNg{0%{transform:translate(-40px,-120px) scale(2)}35%{transform:none}100%{transform:translateY(140px) rotate(40deg);opacity:0}}
   #gauge{position:absolute;left:18%;right:18%;bottom:calc(150px + clamp(92px,27vw,118px) + env(safe-area-inset-bottom));height:18px;border-radius:10px;background:#05060fb0;border:2.500px solid #fff;overflow:hidden;opacity:0;transition:opacity .15s} #gauge.on{opacity:1} #gauge i{display:block;height:100%;width:100%;transform-origin:0 50%;transform:scaleX(0);background:linear-gradient(90deg,#5ad0ff,#fff36a 70%,#fff)}
   .du{position:absolute;left:-8%;right:-8%;height:56%;background:linear-gradient(#171022,#05040a);visibility:hidden;will-change:transform} #duT{top:0;border-radius:0 0 50% 50%/0 0 24% 24%;border-bottom:9px solid #0c0814;box-shadow:0 6px 0 #6a3a56} #duB{bottom:0;border-radius:50% 50% 0 0/24% 24% 0 0;border-top:7px solid #0c0814;background:linear-gradient(#05040a,#171022)}
   /* 眠らない塔 */
-  #bTower{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:9px;width:min(100%,360px);margin-bottom:7px;padding:8px 14px 8px 13px;border-radius:16px;border:1.500px solid #ffc94a;background:linear-gradient(100deg,#3b2470f2,#1b1546f2 55%,#4a1a44f2);color:#fff;font-family:inherit;box-shadow:0 3px 0 #02030ac0,inset 0 1px 0 #ffffff40;transition:transform .07s} #bTower:active{transform:translateY(2px) scale(.98)}
-  #bTower svg{width:23px;height:28px;fill:var(--gold)} #bTower svg .w{fill:#33206a} #bTower b{font:600 19px/1.1 var(--min);letter-spacing:.08em;text-align:left;white-space:nowrap} #towerSub{font-size:11px;font-weight:700;color:#ffe2a0;white-space:nowrap}
   #sTower{--bg:radial-gradient(120% 60% at 50% 0,#4a2f8cf5,#17113af8 60%,#0a0818fa)} #towerLead{font-size:13px;line-height:1.6;text-align:center;margin-bottom:8px;opacity:.9}
   #towerBody{padding-top:4px} .tw{width:min(100%,330px);margin:0 auto;padding:0 14px;box-sizing:border-box;position:relative} .tw::before{content:"";display:block;height:20px;margin:0 -14px;background:linear-gradient(90deg,#8d84b8 12%,transparent 0 20%,#8d84b8 0 32%,transparent 0 44%,#8d84b8 0 56%,transparent 0 68%,#8d84b8 0 80%,transparent 0 88%,#8d84b8 0)}
   .fl{display:grid;grid-template-columns:96px 1fr;align-items:center;gap:14px;padding:9px 14px;margin:0 -14px;background:repeating-linear-gradient(90deg,#0000 0 46px,#0002 46px 48px),linear-gradient(#5d5488,#4b4373);border-top:3px solid #8d84b8;border-bottom:3px solid #322b54;text-align:left} .fl:nth-child(even){margin:0 -8px;padding:9px 8px}
@@ -238,21 +245,16 @@
   #cutin.on{animation:cutin 1.35s both} #cutin.on i{animation:cutface 1.35s both}
   @keyframes cutin{0%{visibility:visible;transform:translateX(-102%)}14%{transform:none}84%{transform:none;opacity:1}100%{visibility:visible;transform:translateX(102%)}}
   @keyframes cutface{0%{background-position:0 50%}14%{background-position:46% 50%}84%{background-position:54% 50%}100%{background-position:100% 50%}}
-  .nt{flex:none;width:86px;border-radius:13px;padding:10px 2px 9px;text-align:center;white-space:nowrap} .nt b{display:block;font:600 15px/1.2 var(--min)} .nt span{display:block;font-size:10.5px;opacity:.7;margin-top:3px;height:14px}
-  .nt span svg{width:11px;height:11px;fill:currentColor;stroke:currentColor;stroke-width:2} .nt.lock{opacity:.5} .nights.off .nt{opacity:.4}
   .rooms{display:grid;grid-template-columns:1fr 1fr;gap:8px}
   .room img,.room .ph{display:block;width:calc(100% + 39px);margin:-12px -26px 9px -13px;aspect-ratio:320/208;object-fit:cover;background:#141b33} .room.lock img{filter:brightness(.72) saturate(.8)}
   .room.see{box-shadow:0 0 0 2px #ffffff90} .dim{opacity:.45}
-  #foe{display:flex;align-items:center;justify-content:center;gap:6px;margin-bottom:6px;padding:5px;border-radius:999px;background:rgba(10,12,30,.62);border:1px solid rgba(255,255,255,.16)}
-  #foe .round{position:static;width:40px;height:40px;flex:none} #foe .round svg{width:20px;height:20px;stroke:currentColor;stroke-width:2.6;fill:none;stroke-linecap:round;stroke-linejoin:round}
-  #foeName{min-width:176px;border:0;background:none;color:inherit;font-family:inherit;padding:2px 4px;text-align:center;white-space:nowrap;text-shadow:0 2px 6px #000}
-  #foeName b{display:block;font:600 21px/1.25 var(--min);letter-spacing:.06em} #foeName span{display:block;font-size:11.5px;opacity:.85;margin-top:2px} #foeName .pl{color:var(--gold);font-weight:700;opacity:1}
-  #foeName.in{animation:foeIn .28s cubic-bezier(.2,1.3,.4,1)} @keyframes foeIn{0%{opacity:0;transform:scale(.86)}100%{opacity:1;transform:none}}
-  #foeDots{display:flex;gap:5px;justify-content:center;margin-bottom:14px} #foeDots i{width:5px;height:5px;border-radius:50%;background:#ffffff50} #foeDots i.on{background:var(--gold);transform:scale(1.4)}
-  #sTitle.locked #tapStart{visibility:hidden}
   #nowLine{border:0;background:none;color:inherit;font-family:inherit;font-size:12.5px;font-weight:700;opacity:.9;padding:2px 8px;margin-bottom:4px;text-shadow:0 1px 4px #000;white-space:nowrap}
   #nowLine::after{content:"›";margin-left:6px;opacity:.7}
-  .menu{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;width:min(100%,360px)} .menu .pill{padding:11px 0;white-space:nowrap}
+  /* 最初の画面の下の帯。箱を並べず、同じ大きさの絵記号を1列に */
+  #bar{position:relative;display:grid;grid-template-columns:repeat(4,1fr);width:min(100%,400px);margin:6px 0 4px;padding:12px 0 8px} #bar::before{content:"";position:absolute;z-index:-1;inset:0 -100vw -40vh;pointer-events:none;background:linear-gradient(#0b0f1c00,#0b0f1cd9 34px)}
+  #bar>*{display:flex;flex-direction:column;align-items:center;gap:6px;padding:4px 0;border:0;background:none;color:#fff;font:700 11.5px/1 var(--maru);text-decoration:none;white-space:nowrap;cursor:pointer;transition:transform .07s} #bar>*:active{transform:translateY(2px) scale(.95)}
+  #bar svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round} #bar #bTower{color:var(--gold)}
+  #sBook{z-index:31}
   .room{border-radius:14px;padding:12px 26px 11px 13px;text-align:left;white-space:nowrap;overflow:hidden} .room b{display:block;font-size:13.5px} .room span{display:block;font-size:10.5px;opacity:.7;margin-top:3px}
   .room .pl{color:var(--gold);opacity:1;font-weight:700;margin-top:5px} .room.lock b{opacity:.75}
   .opt .sw{display:block;width:44px;height:44px;border-radius:50%;margin:0 auto 6px;border:2px solid #fff6}
@@ -264,10 +266,16 @@
   .course{border:1.5px solid #ffffff40;border-radius:12px;background:#0b1024b0;padding:7px 2px 6px;font-size:13px;font-weight:700;line-height:1.3;white-space:nowrap;transition:transform .07s}
   .course small{display:block;font-size:9.5px;font-weight:500;opacity:.75;letter-spacing:-.02em} .course.on{border-color:var(--gold);background:#3a2c0cc0;box-shadow:0 0 14px #ffc94a55}
   .course.lock{opacity:.72} .course.lock small{color:var(--gold);opacity:1;font-weight:700} .course:active{transform:translateY(2px) scale(.97)}
-  #courseMsg{font-size:11.5px;color:var(--gold);min-height:16px;text-shadow:0 1px 4px #000}
+  /* 裏ボスの登場の名前 */
+  #foe{position:absolute;left:0;right:0;bottom:calc(9% + env(safe-area-inset-bottom));text-align:center;visibility:hidden;pointer-events:none;font-family:var(--min);font-weight:600;color:#fff;text-shadow:0 0 18px #3a6cff,0 2px 10px #000,0 0 3px #000} .facing #foe.on{visibility:visible}
+  #foe::before{content:"";position:absolute;inset:-34px calc(-1*var(--o)) -120px;z-index:-1;background:linear-gradient(#04061600,#040616d9 45%)} #foe small,#foe b,#foe em{display:block;font-style:normal;font-weight:600}
+  #foe small{font-size:16px;letter-spacing:.6em;text-indent:.6em;color:#a9c8ff} #foe b{font-size:30px;line-height:1.3;letter-spacing:.05em;margin-top:6px} #foe em{font-size:66px;line-height:1.1;letter-spacing:.14em;text-indent:.14em}
+  .facing #foe.on small{animation:foeIn .5s ease-out both} .facing #foe.on b{animation:foeIn .5s .12s ease-out both} .facing #foe.on em{animation:foeHit .32s .5s cubic-bezier(.2,.9,.3,1) both} @keyframes foeIn{from{opacity:0;letter-spacing:.9em}} @keyframes foeHit{from{opacity:0;transform:scale(2.1)}}
   #boss{position:absolute;left:112px;right:0;top:calc(132px + env(safe-area-inset-top));text-align:center;opacity:0;pointer-events:none;transition:opacity .3s}
+  #hud,#pad{transition:opacity .25s} .facing #hud,.facing #pad{opacity:0;pointer-events:none}   /* 裏ボスと向かい合う場面 */
   #boss.on{opacity:1} #bossName{font:400 19px/1.1 var(--dela);white-space:nowrap;color:#fff;text-shadow:0 2px 0 #7a1420,0 0 14px #ff3a2acc;letter-spacing:.04em}
-  #bossHp{display:flex;justify-content:center;gap:5px;margin-top:6px} #bossHp i{width:26px;height:9px;border-radius:5px;background:#00000080;border:1.5px solid #ffffffb0;transform:skewX(-14deg)} #bossHp i.on{background:linear-gradient(#ff8a5a,#ff3a2a);box-shadow:0 0 8px #ff5a3acc}
+  #bossHp{display:flex;justify-content:center;gap:5px;margin-top:6px} #bossHp i{width:26px;height:9px;border-radius:5px;background:#00000080;border:1.5px solid #ffffffb0;transform:skewX(-14deg)} #boss.many #bossHp{gap:3px} #boss.many #bossHp i{width:19px} #bossHp i.ic{width:25px;height:25px;border-radius:8px;transform:none;display:grid;place-items:center;border-color:#ffffff40;background:#00000060} #bossHp i.ic img{width:27px;height:27px;opacity:.16;filter:grayscale(1)} #bossHp i.ic.on{background:#3a1650d0;border-color:#ffb04a;box-shadow:0 0 8px #ff8a3a99} #bossHp i.ic.on img{opacity:1;filter:none} #bossHp:has(.ic){align-items:center}
+  #bossHp i.on{background:linear-gradient(#ff8a5a,#ff3a2a);box-shadow:0 0 8px #ff5a3acc}
   #boss.in #bossName{animation:bossIn .7s cubic-bezier(.2,1.5,.4,1) both} #boss.hit #bossHp{animation:bossHit .3s ease-out}
   @keyframes bossIn{0%{transform:scale(2.6);opacity:0;letter-spacing:.5em}100%{transform:scale(1);opacity:1}} @keyframes bossHit{0%{transform:scale(1.35) translateX(6px)}40%{transform:scale(1.1) translateX(-5px)}100%{transform:none}}
 
@@ -281,6 +289,11 @@
   @keyframes rise{0%{opacity:0;transform:translateY(14px)}100%{opacity:1;transform:none}}
   @keyframes again{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
   #sResult .row{margin-top:12px;gap:6px;flex-wrap:nowrap} #sResult .row .pill:not(.main){padding:10px 13px;font-size:13.5px;white-space:nowrap}
+  #rankBox .no{margin:12px 0 0;text-align:center;font-size:13px;font-weight:700;opacity:.9}
+  #rankNow .ghr{width:auto;margin:2px auto 6px;padding:5px 16px;font-size:12.5px;line-height:1.5;border-radius:10px;background:#0b0f1ca8;--ghr-lamp:var(--gold)} #rankNow .ghr .s{margin-top:0;font-size:12px}
+  #plainMsg{white-space:nowrap} #plain{display:flex;align-items:center;justify-content:center;gap:10px;margin:2px 0 6px;font-size:12px;font-weight:700} #plain.hide{display:none}
+  #plainSeg{display:flex;border-radius:99px;background:#0b0f1ca8;padding:3px} #plainSeg button{border:0;border-radius:99px;padding:0 12px;min-height:34px;background:none;color:inherit;font:inherit;opacity:.75;cursor:pointer;white-space:nowrap} #plainSeg button.on{background:#ffffff2e;opacity:1}
+  #rankBox{width:min(420px,calc(100vw - 28px));align-self:center;margin-inline:calc((100% - min(420px,calc(100vw - 28px)))/2);--ghr-lamp:var(--gold)}
   #next{font-size:13px;font-weight:700;margin-top:12px;text-align:center;color:var(--moon)} #next b{font:400 17px/1 var(--dela);color:var(--gold);margin:0 3px}
   #msg{font-size:12px;min-height:1.5em;margin-top:6px;text-align:center}
 
@@ -288,10 +301,10 @@
   #sPause h2{font:600 26px/1.3 var(--min);letter-spacing:.2em;margin:0 0 8px}
 
   @media (min-height:601px){ #sTitle{padding-top:calc(2.6vh + env(safe-area-inset-top))} #logo{width:min(74vw,43dvh)} }
-  @media (min-width:1px){ #foe{padding:3px;margin-bottom:5px} #foe .round{width:36px;height:36px} #foeName b{font-size:18px} #foeDots{margin-bottom:10px} #courseMsg{min-height:0} .mis{margin-bottom:8px} #note{margin-top:5px} #sTitle{padding-bottom:calc(10px + env(safe-area-inset-bottom))} #foeDots{display:none} #tapStart{margin-top:5px} }
+  @media (min-width:1px){ #note{margin-top:5px} #sTitle{padding-bottom:calc(10px + env(safe-area-inset-bottom))} #tapStart{margin-top:5px} }
   #turn{display:none;position:fixed;inset:0;z-index:99;place-items:center;background:var(--navy);font:600 19px/1.6 var(--min)} @media (max-height:460px) and (orientation:landscape) and (pointer:coarse){ #turn{display:grid} }
   #stage:has(#sTitle:not(.hide)) #bSound{bottom:auto;top:calc(12px + env(safe-area-inset-top))}
-  @media (max-height:600px){ #sTitle{padding-top:calc(2vh + env(safe-area-inset-top));padding-bottom:8px} #logo{width:41dvh} #nowLine,#foeDots{display:none} #bTower{padding:5px 13px;margin-bottom:6px} #foe{margin-bottom:5px;padding:3px} #sTitle .links{margin-top:8px} #tapStart{margin-bottom:9px} #sTitle .menu .pill{padding:9px 0} }
+  @media (max-height:600px){ #sTitle{padding-top:calc(2vh + env(safe-area-inset-top));padding-bottom:8px} #logo{width:41dvh} #bar{padding:8px 0 4px;margin-bottom:2px} }
   @media (prefers-reduced-motion:reduce){ *{animation-duration:.01s!important;animation-iteration-count:1!important;transition-duration:.01s!important} #tapStart{opacity:1}
     /* 出て消える表示は、一瞬で消えると読めないので長さを残す */
     #banner.on{animation-duration:2.3s!important} #clear *{animation-duration:.4s!important} .pop{animation-duration:.75s!important} .pop.micro{animation-duration:1.5s!important} }
@@ -331,10 +344,12 @@ a.gh-howto-open{cursor:pointer;white-space:nowrap;}
   <li>最初の画面をタップすると始まります。前へは自動で走り、3本の道を移りながら物をよけます。</li>
   <li>スマホは、横にはらうと となりの道へ移ります。タップか上へはらうととび、下へはらうとくぐります。画面の矢印ボタンでも移れます。</li>
   <li>パソコンは ← → で移り、スペースか ↑ でとび、↓ でくぐります。マウスでも、はらう操作とクリックができます。</li>
-  <li>物にぶつかると、布団が一気に近づきます。追いつかれても1回だけ目が覚めて助かり、次は終わりです。</li>
+  <li>物にぶつかると、布団が一気に近づきます。</li>
+  <li>右上の目は、あと何回目を覚ましていられるかのしるしです。追いつかれると1つとじ、全部とじると終わりです。</li>
+  <li>目がとじている時は、道に目薬が出ます。拾うと、とじた目が1つ開きます。</li>
   <li>夜明けまで走ると、次の夜へ進みます。夜が進むほど道が長くなり、物も増えますが、もらえる点も大きくなります。</li>
-  <li>夜は全部で8つです。8つをこえると最後のボスが出て、たおすとクリアです。</li>
-  <li>途中の夜にもボスが出ます。戦い方は、画面に出るひと言で分かります。当てるたびに、少しずつ手ごわくなります。</li>
+  <li>いつも第1夜から始まり、夜は全部で8つです。8つをこえると最後のボスが出て、たおすとクリアです。</li>
+  <li>途中の夜にもボスが出ます。どのボスが出るかは、走るたびに変わります。戦い方は、画面に出るひと言で分かります。当てるたびに、少しずつ手ごわくなります。</li>
 </ol>
 <h3>コツ</h3>
 <ul>
@@ -377,9 +392,10 @@ a.gh-howto-open{cursor:pointer;white-space:nowrap;}
 </script>
 <!-- 遊び方とコツここまで -->
 <div id="stage">
-  <div id="vig"></div>
+  <div id="vig"></div><canvas id="jiri"></canvas>
   <div id="load">読みこみ中…</div>
 
+  <div id="foe"><small>裏ボス</small><b>8時間寝ていた頃の</b><em>自分</em></div>
   <div id="hud" class="hide">
     <div id="dawn"></div>
     <div id="clear">
@@ -393,6 +409,7 @@ a.gh-howto-open{cursor:pointer;white-space:nowrap;}
     <div id="cutin"><i></i></div>
     <div id="warn"><i></i><i></i><i></i></div>
     <div id="boss"><div id="bossName"></div><div id="bossHp"></div></div>
+    <div id="eyes2" role="img"></div>
     <div id="score">0</div>
     <div id="combo"></div>
     <div id="buffs"></div>
@@ -402,6 +419,7 @@ a.gh-howto-open{cursor:pointer;white-space:nowrap;}
     <div id="banner"><div id="banNo"></div><div id="banName"></div><div id="banGoal"></div></div>
     <div id="guide"></div>
     <div id="caption"><img id="capImg" alt=""><div><div><span id="capName"></span><span id="capNew">はじめて</span></div><div id="capNote"></div></div></div>
+    <div id="finder"><i></i><i></i><i></i><i></i><i></i></div><div id="photos"></div>
     <div id="gauge"><i></i></div>
     <div id="duT" class="du"></div><div id="duB" class="du"></div>
     <div id="lines"></div>
@@ -419,16 +437,17 @@ a.gh-howto-open{cursor:pointer;white-space:nowrap;}
       <h1 id="logo"><img id="logoA" src="assets/title_a.png" alt="ホリ" width="419" height="222"><img id="logoB" src="assets/title_b.png" alt="ダッシュ" width="934" height="299"></h1>
     </div>
     <div style="display:flex;flex-direction:column;align-items:center;width:100%">
-      <div id="foe" class="ui"><button class="round" id="foePrev" aria-label="前の相手"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button id="foeName"></button><button class="round" id="foeNext" aria-label="次の相手"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>
-      <div id="foeDots"></div>
       <div id="tapStart">タップしてはじめる</div>
-      <div id="courseMsg"></div>
       <button id="nowLine" class="ui"></button>
+      <div id="plain" class="ui hide"><div id="plainSeg"><button data-v="0">おまけあり</button><button data-v="1">おまけなし</button></div><span id="plainMsg"></span></div>
+      <div id="rankNow" class="ui"></div>
       <div id="best"></div>
-      <div id="mission" class="mis"></div>
-      <button id="bTower" class="ui"><svg viewBox="0 0 40 48"><path d="M9 47V17h22v30zM6 17v-6h5v3h4v-3h10v3h4v-3h5v6zM20 1l7 9H13z"/><path class="w" d="M17 47v-8a3 3 0 0 1 6 0v8zM17.500 30v-5a2.500 2.500 0 0 1 5 0v5z"/></svg><b>眠らない塔</b><span id="towerSub"></span></button>
-      <div class="menu ui"><button class="pill" id="bDress">主人公</button><button class="pill" id="bFoe">相手</button><button class="pill" id="bNight">夜</button><button class="pill" id="bBook">図鑑</button></div>
-      <div class="links ui"><a class="more-games gh-howto-open" href="#gh-howto">遊び方とコツ</a><a class="more-games" href="https://gunhana.com/">ほかのゲームも遊ぶ</a></div>
+      <div id="bar" class="ui">
+        <button id="bTower"><svg viewBox="0 0 24 24"><path d="M5 21V9h14v12M4 9V5h3v2h3V5h4v2h3V5h3v4M10 21v-5a2 2 0 0 1 4 0v5"/></svg>眠らない塔</button>
+        <button id="bSet"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.600"/><circle cx="8" cy="17" r="2.600"/></svg>設定</button>
+        <a class="gh-howto-open" href="#gh-howto" aria-label="遊び方とコツ"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.500"/><path d="M9.300 9.500a2.800 2.800 0 1 1 3.900 2.500c-.8.4-1.200.9-1.200 1.900M12 17v.1"/></svg>遊び方</a>
+        <a href="https://gunhana.com/" aria-label="ほかのゲームも遊ぶ"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="6.500" height="6.500" rx="1.500"/><rect x="13.500" y="4" width="6.500" height="6.500" rx="1.500"/><rect x="4" y="13.500" width="6.500" height="6.500" rx="1.500"/><rect x="13.500" y="13.500" width="6.500" height="6.500" rx="1.500"/></svg>ほかのゲーム</a>
+      </div>
       <div class="ui" data-gh-member></div>
       <div id="note">実在の人物・団体の公式のゲームではありません。<br>睡眠はしっかりとりましょう。</div>
     </div>
@@ -437,6 +456,7 @@ a.gh-howto-open{cursor:pointer;white-space:nowrap;}
   <!-- 止めている間 -->
   <div id="sPause" class="screen ui hide">
     <h2>ひとやすみ</h2>
+    <div id="mission" class="mis"></div>
     <button class="pill main" id="bResume">つづける</button>
     <button class="pill" id="bPad">矢印ボタンをかくす</button>
     <button class="pill" id="bQuit">最初の画面へ</button>
@@ -456,13 +476,14 @@ a.gh-howto-open{cursor:pointer;white-space:nowrap;}
 
   <!-- 結果 -->
   <!-- エンディング（朝の屋上） -->
-  <div id="ending" class="hide"><div id="enNo"></div><img id="enImg" src="assets/t_all.png" alt="全夜クリア" width="841" height="215"><div id="enPt"><span></span><small>点</small><b>自己ベスト</b></div><div id="om"><b>裏ボスがいる</b><p>第1夜から通して走り<br>ぶつかるのを<em id="omMax">7</em>回以下に</p><span id="omNow"></span></div><button class="pill main ui" id="bEnd">結果を見る</button></div>
+  <div id="ending" class="hide"><div id="enNo"></div><img id="enImg" src="assets/t_all.png" alt="全夜クリア" width="841" height="215"><div id="enPt"><span></span><small>点</small><b>自己ベスト</b></div><div id="om"><b>裏ボスがいる</b><p>第1夜からの全部で<br>ぶつかるのを<em id="omMax">7</em>回以下に</p><span id="omNow"></span></div><button class="pill main ui" id="bEnd">結果を見る</button></div>
 
   <div id="sResult" class="screen ui hide">
     <div class="scroll">
       <img id="card" alt="結果の画像">
       <div class="row"><button class="pill main" id="bAgain">もう一回</button></div>
       <div class="row"><button class="pill" id="bSave">画像を保存</button><button class="pill dark" id="bShare">Xでシェア</button><button class="pill" id="bHome">最初の画面へ</button></div>
+      <div id="rankBox"></div>
       <div id="next"></div>
       <div id="misRes" class="mis"></div>
       <div id="msg"></div>
@@ -494,12 +515,12 @@ a.gh-howto-open{cursor:pointer;white-space:nowrap;}
 </div>
 
 <div id="turn">スマホを、縦にしてください。</div>
-<script src="font.js?v=139"></script>
-<script src="scenes.js?v=139"></script>
-<script src="audio.js?v=139"></script>
-<script src="sound.js?v=139"></script>
-<script src="ui.js?v=139"></script>
-<script type="module" src="main.js?v=139"></script>
+<script src="font.js?v=171"></script>
+<script src="scenes.js?v=171"></script>
+<script src="audio.js?v=171"></script>
+<script src="sound.js?v=171"></script>
+<script src="ui.js?v=171"></script>
+<script type="module" src="main.js?v=171"></script>
 <script>
 // 応援欄に出す、このゲームの月額メンバーのおまけ（gunhana-support.js が読む）
 window.GH_PERKS=[["月550円",["ボス2体（子守唄オルゴール・夢くいバク）","布団ではない相手「まんぷく丼」","限定の着せかえ（服5つ・布団5つ・布団の目3つ）","ここだけの乗り物「設計図の紙飛行機」","限定の拾い物（5つ）と、その小ネタ","できあがりの画像に、金のふちと「★サポーター」の印"]],["月1,100円",["月550円のおまけを全部","眠らない塔（10体のボスと戦いながら登る塔。てっぺんにラスボス）","ここだけの乗り物「巨大ギターの弦わたり」","裏の夜（ここだけの場所2つと、ボス2体）","ここだけの相手が5体（マッサージチェア・ゆげの大入道・こたつガニ・ヘッドスパグモ・羽毛の怪鳥）","称号でもらう衣装5つが、最初から使える"]],["月3,300円",["月1,100円と月550円のおまけを全部","＋ 月に1つ、ゲームへのリクエスト"]]];

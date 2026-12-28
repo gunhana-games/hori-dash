@@ -59,7 +59,6 @@ window.CFG = {
   pad: 0.12, padV: 1.5,                              // ジャンプ台: 出る割合・とぶ勢いの倍率（屋内には出ない）
   rideAt: 0.12, planeTime: 7, gitaTime: 7.9, gitaBeat: 0.3,   // メンバーの乗り物: 夜のどのあたりから出すか（割合）・紙飛行機と弦わたりの長さ（秒）・音と音の間（秒）
   zoneAt: 0.22, zoneTime: 4.6, zoneSpeed: 1.3, zonePt: 1500,   // 座布団すべり: 夜のどのあたりで出るか（割合）・長さ（秒）・速さの倍率・全部取った時の点
-  misMul: 0.02, misMax: 25,                                   // お題: 1つこなすごとに点が増える割合と、その上限（回数）
   forkAfter: 46,                          // 分かれ道: 曲がった先の「行き先の中身」を置く長さ（m）
   gimGap0: 56, gimGapStep: 5, gimGapMin: 28,   // 道の仕掛け: 出る間かく（m）。最初の夜・夜が1つ進むたびにつまる分・下限
   hillSlope: 0.12,                        // 坂: かたむき（1m進んで何m上がるか）
@@ -101,6 +100,11 @@ window.CFG = {
   bossFly: 0.55,      // ボスの落とした物が、地面に着くまで（秒）
   bossLead: 1.05,     // 物が落ちる場所は、この秒数ぶん先
   bossRoll: 5,        // 転がってくる物の速さ
+  kingHurt: 5.2,      // 眠気の大王の攻めに当たった時、布団がせまる長さ（メートル）
+  playCreep: 0.8,     // 眠気の大王の「遊び」の間、布団がせまる速さ（同じく何倍か）
+  kingCreep: 0.45,    // 眠気の大王の間、布団がせまる速さ（ボスの間の、さらに何倍か）
+  kageCreep: 0.5,     // 裏ボスの間、うしろのなだれがせまる速さ（ボスの間の、さらに何倍か）
+  lastHit: 1.6,       // 最後のボスの攻撃に当たった時、うしろのなだれがせまる長さの倍率
   bossSafe: 5,        // ボスの間、時間だけで布団がつめてくるのは、この近さまで（メートル）
   bossCreep: 0.6,     // ボスの間の、布団の近づき方（ふだんの何倍か）
   bossHitPt: 800,     // 当てた時の点（× その夜の倍率）
@@ -115,18 +119,18 @@ window.CFG = {
   stopCatch: 0.03, stopDeep: 0.07, stopHit: 0.1,
 };
 
-// 夜ごとの設定。biome = 走る場所（0 屋敷の廊下 / 1 夜の商店街 / 2 鳥居の参道 / 3 屋根の上 / 4 夜の駅のホーム / 5 海ぞいの桟橋 / 6 ギター工房 / 7 雲の上）、boss = その夜の終わりに出るボス、boss1 = おやつプランから出るボス、mul = 点の倍率、len = 長さ（秒）、rowTime = 物の列が来る間かく（秒）。夜が進むほど、長く、物が多い
+// 夜ごとの設定。biome = 走る場所（0 屋敷の廊下 / 1 夜の商店街 / 2 鳥居の参道 / 3 屋根の上 / 4 夜の駅のホーム / 5 海ぞいの桟橋 / 6 ギター工房 / 7 雲の上）、boss: 1 = 夜の終わりにボスが出る、boss1: 1 = おやつプランからボスが出る（どのボスかは、走るたびにくじ引き。main.js の drawBoss）、mul = 点の倍率、len = 長さ（秒）、rowTime = 物の列が来る間かく（秒）。夜が進むほど、長く、物が多い
 // want = その夜に多く出る物、fog・sky = 2周目の色ちがい
 window.NIGHTS = [
   { key: "amagasaki", len: 18, rowTime: 1.3, name: "尼崎の夜", sleep: "8時間", biome: 0, mul: 1, want: ["book"] },
   { key: "ongaku", len: 20, rowTime: 1.17, name: "音楽の夜", sleep: "7時間", biome: 1, mul: 1.5, want: ["mic"] },
   { key: "abura", len: 22, rowTime: 1.06, name: "油絵の夜", sleep: "6時間", biome: 2, mul: 2, want: ["palette"] },
-  { key: "koubou", len: 25, rowTime: 0.92, name: "ギター工房の夜", sleep: "4時間半", biome: 3, mul: 3, want: ["guitar"], boss: "makura" },
-  { key: "plant", len: 28, rowTime: 0.76, name: "プラント設計の夜", sleep: "3時間", biome: 4, mul: 4, want: ["blueprint"], boss1: "orgel" },
-  { key: "nature", len: 31, rowTime: 0.79, name: "25歳の夜", sleep: "45分", biome: 5, mul: 6, want: ["note", "dumbbell"], boss: "kuma" },
-  { key: "ima", len: 34, rowTime: 0.78, name: "30分の夜", sleep: "30分", biome: 10, mul: 8, want: ["book", "note"], boss1: "baku" },
+  { key: "koubou", len: 25, rowTime: 0.92, name: "ギター工房の夜", sleep: "4時間半", biome: 3, mul: 3, want: ["guitar"], boss: 1 },
+  { key: "plant", len: 28, rowTime: 0.76, name: "プラント設計の夜", sleep: "3時間", biome: 4, mul: 4, want: ["blueprint"], boss1: 1 },
+  { key: "nature", len: 31, rowTime: 0.79, name: "25歳の夜", sleep: "45分", biome: 5, mul: 6, want: ["note", "dumbbell"], boss: 1 },
+  { key: "ima", len: 34, rowTime: 0.78, name: "30分の夜", sleep: "30分", biome: 10, mul: 8, want: ["book", "note"], boss1: 1 },
   // ここから先は「配信の夜」。場所は順に変わり、数字は一晩ごとに増える
-  { key: "haishin", len: 38, rowTime: 0.66, name: "配信の夜", sleep: "30分", biome: 11, mul: 10, want: ["camera"], boss: "hitsuji" },
+  { key: "haishin", len: 38, rowTime: 0.66, name: "配信の夜", sleep: "30分", biome: 11, mul: 10, want: ["camera"], boss: 1 },
 ];
 // 8つの夜のあと。短く走って、最後のボス
 window.LAST_NIGHT = { key: "last", name: "最後の夜", sleep: "30分", biome: 0, fog: 0x1c0a10, sky: "deep", mul: 12, want: ["book", "guitar"], boss: "futon", last: 1, speed: 18.5, creep: 1.1, rowTime: 0.95 };
@@ -134,11 +138,11 @@ window.LAST_NIGHT = { key: "last", name: "最後の夜", sleep: "30分", biome: 
 // 裏の夜（ごはんプラン）。場所は、ギター工房（6）と雲の上（7）が中心。ボスは2夜ごと
 window.NIGHTS_URA = [
   { key: "u1", name: "工房にこもる夜", sleep: "3時間", biome: 6, mul: 3, want: ["guitar"] },
-  { key: "u2", name: "夢の中の夜", sleep: "2時間", biome: 7, mul: 4, want: ["book"], boss: "tsuki" },
+  { key: "u2", name: "夢の中の夜", sleep: "2時間", biome: 7, mul: 4, want: ["book"], boss: 1 },
   { key: "u3", name: "終電の夜", sleep: "90分", biome: 4, mul: 5, want: ["blueprint"] },
-  { key: "u4", name: "こたつの夜", sleep: "45分", biome: 6, mul: 6, want: ["mic"], boss: "kotatsu" },
+  { key: "u4", name: "こたつの夜", sleep: "45分", biome: 6, mul: 6, want: ["mic"], boss: 1 },
   { key: "u5", name: "夜の海の夜", sleep: "30分", biome: 5, mul: 8, want: ["note"] },
-  { key: "u6", name: "夢のつづきの夜", sleep: "30分", biome: 7, mul: 10, want: ["camera"], boss: "baku" },
+  { key: "u6", name: "夢のつづきの夜", sleep: "30分", biome: 7, mul: 10, want: ["camera"], boss: 1 },
 ];
 
 // 商店街の、のれんと看板の字（どれも、この人の小ネタにちなんだ店）
@@ -170,6 +174,8 @@ window.ITEMS = {
     note: ["深夜0時に、牛丼屋で食事。", "食事は、週に3食ほどだそうです。", "だから牛丼は、3杯までです。"] },
   alarm: { name: "目覚まし時計", pt: 80, w: 0, from: 2, rare: true,
     note: ["ロケットが鳴ると、布団は動けません。", "もとは1日8時間、寝ていました。", "10分ごとに鳴らし、姿勢を直す。"] },
+  megusuri: { name: "目薬", pt: 100, push: 0.8, w: 0, from: 0, rare: true, fx: "heal",
+    note: ["とじた目が、1つ開きます。", "目がとじている時だけ、道に出ます。"] },
   // ---- 乗り物（乗っている間は速く走り、物をはね飛ばし、布団が遠のく）----
   jitensha: { name: "自転車", pt: 200, push: 0.8, w: 1.6, from: 1, fx: "ride",
     note: ["乗っている間は、何でもはね飛ばす。", "布団も、ぐんぐん遠のきます。"] },
@@ -197,7 +203,7 @@ window.ITEMS = {
 
 // 称号。上から順に見て、最初に当てはまった物を出す。hide = 隠し結果（条件は画面に出さない）
 window.RANKS = [
-  { id: "kage", hide: true, name: "昔の自分をこえた人", line: "8時間ねていた自分に、追いつかれなかった。", if: "end>=2" },
+  { id: "kage", hide: true, name: "昔の自分をこえた人", line: "8時間寝ていた頃の自分に、追いつかれなかった。", if: "end>=2" },
   { id: "clear", name: "布団を干した人", line: "追ってきた布団は、いま屋上で風にあたっている。", if: "end>=1" },
   { id: "h7days", hide: true, name: "7日間", line: "7日間、ずっと起きていました。", if: "awake>=168" },
   { id: "h7", hide: true, name: "これは「1」です", line: "すれすれでよけた数が、ちょうど77回。", if: "near==77" },
@@ -249,7 +255,7 @@ window.LINES = {
   deep: ["すぐうしろ！", "背中に布団！", "引力の中！"],
 };
 
-window.FXNAME = { combo2: "れんぞく+2", shout: "ふき飛ばす", shield: "1回ふせぐ", magnet: "引きよせ", slow: "ゆっくり", power3: "はね飛ばす", power: "はね飛ばす", calm: "布団が止まる", double: "点2倍", ride: "乗りもの", nap: "助かる回数+1", combo: "れんぞく+3", push: "布団が遠のく", drowsy: "ねむい", heavy: "布団が速い", pull: "布団が近づく" };
+window.FXNAME = { heal: "目が開く", combo2: "れんぞく+2", shout: "ふき飛ばす", shield: "1回ふせぐ", magnet: "引きよせ", slow: "ゆっくり", power3: "はね飛ばす", power: "はね飛ばす", calm: "布団が止まる", double: "点2倍", ride: "乗りもの", nap: "助かる回数+1", combo: "れんぞく+3", push: "布団が遠のく", drowsy: "ねむい", heavy: "布団が速い", pull: "布団が近づく" };
 
 // 図鑑の「あの人のはなし」。夜を越えるたびに1つ開く（順番どおり）。1行は全角23字まで
 window.STORY = [
@@ -282,8 +288,8 @@ window.BOSSES = {
   kotatsu: { name: "こたつ大将", hp: 3, color: 0xffa030, moves: ["rope"], hop: 0.12, m: 2 },
   tsuki: { name: "ねむりの月", hp: 3, color: 0xbfd0ff, moves: ["shoot"], sky: 1, m: 2 },
   futon: { name: "追ってきた布団", hp: 4, color: 0xffe0b0, moves: ["nami", "nami", "nami", "oshi"], seq: 1, last: 1, hop: 0.3 },   // 8つの夜のあとの、最後のボス
-  kage: { name: "8時間ねていた自分", hp: 5, color: 0x8ab0ff, moves: ["mane"], hop: 0, size: 1.0 },   // 裏ボス
-  king: { name: "眠気の大王", hp: 6, color: 0xffd45a, moves: ["mash", "gust", "charge", "notes", "shuffle", "rope", "shoot"], king: 1, hop: 0.05, size: 1.05, m: 2 },
+  kage: { name: "8時間寝ていた頃の自分", hp: 9, color: 0x8ab0ff, moves: ["mane"], seq: 1, all: 1, hop: 0, size: 1.0 },   // 裏ボス。今までのボス7体に次々と変身して（final.js の FORMS）、最後の2回は影との一騎打ち
+  king: { name: "眠気の大王", hp: 7, color: 0xffd45a, moves: [], king: 1, steal: 6, hop: 0.05, size: 1.05, m: 2 },
 };
 // 眠らない塔（ごはんプラン）。下の階から順に。biome 8 = 塔の中、9 = てっぺん。fog・sky = 階ごとの色
 window.TOWER = [
@@ -309,13 +315,21 @@ window.HINTS = {
   b_notes: "光った順番に、同じ道をふむ",
   b_shuffle: "本物を目で追って、同じ道へ",
   b_rope: "なわが足もとに来たら、とぶ",
-  b_shoot: "上下左右に飛んで、星をよける",
+  b_shoot: "黄色い輪から月をうち、赤い輪からにげる",
   b_nami: "低い物はとぶ。高い物はくぐる",
   b_kado: "金色の角をふむと、布団をたためる",
   b_yowa: "金色の輪をふむと、相手がちぢむ",
   b_oshi: "左右の連打で、押し入れへ押しこむ",
   b_mane: "影は、左右さかさまに動く。かべへさそう",
   b_mane2: "影は、少しおくれて同じ道を走る",
+  p_mash: "左右を交互に連打。白い波では止まる",
+  p_guard: "長く押して、黄色の高さではなす",
+  p_slow: "動いた時だけ、時間が進む",
+  p_bomb: "鳴った順に、押して止める",
+  p_safe: "白い線をなぞって、ギターにけずる",
+  p_score: "大きなあくびの瞬間を撮る",
+  p_full: "具を受ける。まくらはよける",
+  p_life: "押すたびに、床と天井が入れかわる",
   b_lids: "左右の連打で、まぶたを開ける",
   hit: "ぶつかると、布団が一気に近づく",
   don: "大盛りごはんが飛んでくる。取らない",
@@ -329,6 +343,7 @@ window.HINTS = {
   alarm: "目覚ましが鳴る間、布団は動けない",
   gyudon: "牛丼で、布団がいちばん遠くへ",
   micro: "次につかまったら、おしまい",
+  megusuri: "目薬で、とじた目が1つ開く",
   power: "光っている間は、ぶつかっても平気",
   bad: "むらさきに光る物は、取らない",
   slide: "下にはらって、くぐる",
@@ -395,7 +410,7 @@ window.ROOMS = [
 window.SITE_URL = "https://gunhana.com/hori-dash/";
 window.GAME_NAME = "ホリダッシュ";
 
-// ---- お題（1度に1つ。回をまたいで進む。こなすと「お題レベル」が上がって、点が少し増える。最後まで行ったら、数を増やしてもう1周）
+// ---- お題（1度に1つ。回をまたいで進む。点には関わらない。最後まで行ったら、数を増やしてもう1周）
 // key: coffee=コーヒー / slides=くぐった回数 / turns=曲がった回数 / near=すれすれ / golds=金ののれん / rests=青ののれん / padN=ジャンプ台 / platT=高い道（秒） / zones=座布団すべり / boss=ボス / got=小ネタの物
 window.MISSIONS = [
   { key: "coffee", n: 30, text: "コーヒーを30個取る" },

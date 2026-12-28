@@ -768,5 +768,50 @@ export function makeWorld(renderer, signs) {
   // 区間の見本を先に全部作る
   for (const b of BIOMES) b.proto = Array.from({ length: b.variants }, (_, v) => b.make(v));
 
-  return { BIOMES, sky, SKY, moon, clouds, M, props };
+  // ---------------------------------------------------------------- こわれた夢の道（裏ボスだけの場所）
+  // 今まで走った場所を、ちぎったかけらにして、暗い夢の中に浮かべる。影が変身するたびに、浮かぶ場所も変わる
+  // src = もとの場所、fog・sky = 空の色、lamp = 道を照らす色
+  const DREAM = {
+    makura: { src: 0, fog: 0x0a0c22, sky: 'night', lamp: 0xffb060 }, kuma: { src: 2, fog: 0x05161a, sky: 'teal', lamp: 0xff7a50 }, hitsuji: { src: 5, fog: 0x08143a, sky: 'sea', lamp: 0x9fc4ff }, orgel: { src: 4, fog: 0x101424, sky: 'city', lamp: 0xe0f0ff },
+    baku: { src: 10, fog: 0x1c0e2c, sky: 'deep', lamp: 0xffc890 }, kotatsu: { src: 1, fog: 0x240e18, sky: 'deep', lamp: 0xff9a50 }, tsuki: { src: 3, fog: 0x0e1244, sky: 'dream', lamp: 0xc8d4ff }, kage: { src: -1, fog: 0x070a26, sky: 'night', lamp: 0x7aa8ff },
+  };
+  {
+    // 床のひび。奥から青い光がもれる
+    const crackT = (() => { const c = document.createElement('canvas'); c.width = c.height = 1024; const g = c.getContext('2d'), r = rng(77); g.fillStyle = '#000'; g.fillRect(0, 0, 1024, 1024); const lines = [];
+      const grow = (x, y, a, n, w) => { const p = [[x, y]]; for (let i = 0; i < n; i++) { a += (r() - 0.5) * 1.3; const l = 14 + r() * 34; x += Math.cos(a) * l; y += Math.sin(a) * l; p.push([x, y]); if (w > 1 && r() < 0.22) grow(x, y, a + (r() > 0.5 ? 1 : -1) * (0.7 + r() * 0.6), 3 + r() * 4 | 0, w * 0.5); } lines.push([p, w]); };
+      for (let k = 0; k < 5; k++) grow(r() * 1024, r() * 1024, r() * TAU, 13, 3.2);
+      for (const [q, s2] of [[7, 'rgba(40,80,255,0.16)'], [3, 'rgba(80,130,255,0.35)'], [1, '#b8d4ff']]) for (const [p, w] of lines) for (const ox of [-1024, 0, 1024]) for (const oy of [-1024, 0, 1024]) { g.lineWidth = w * q; g.strokeStyle = s2; g.lineJoin = g.lineCap = 'round'; g.beginPath(); p.forEach((v, i) => g[i ? 'lineTo' : 'moveTo'](v[0] + ox, v[1] + oy)); g.stroke(); }
+      const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; t.colorSpace = THREE.SRGBColorSpace; return t; })();
+    M.ymFloor = pbr('cobble', 3, 3, { color: 0x7c86b4, roughness: 0.6, emissiveMap: crackT, emissive: 0xffffff, emissiveIntensity: 0.8, normalScale: new THREE.Vector2(1.5, 1.5) }); M.ymRock = pbr('rock', 0.8, 0.8, { color: 0x5a628c, roughness: 0.9 });
+    // 場所を1区間ぶん、ぎざぎざにちぎる（道の近くの面だけを残す）
+    const shard = (p, seed, open) => {   // open = 道の上に置く物。床は残さない（道の石だたみと重なるため）
+      const out = new THREE.Group(), r = rng(seed), jag = Array.from({ length: 24 }, () => r() * 1.7);
+      for (const m of p.children) {
+        if (!m.isMesh || m.isInstancedMesh || m.material.transparent || m.material === M.sea) continue; const s = m.geometry, q = s.attributes.position, n = q.count, keep = [];
+        for (let i = 0; i < n; i += 3) { const x = (q.getX(i) + q.getX(i + 1) + q.getX(i + 2)) / 3, y = (q.getY(i) + q.getY(i + 1) + q.getY(i + 2)) / 3, z = (q.getZ(i) + q.getZ(i + 1) + q.getZ(i + 2)) / 3 + 8, w = jag[Math.floor((x + 8) * 1.9 + y * 1.3 + 48) % 24]; if (open && Math.max(q.getY(i), q.getY(i + 1), q.getY(i + 2)) < 0.3) continue; if (Math.abs(x) < 6.6 - w * 0.6 && y > -1.6 && y < 7.4 && Math.abs(z) < 6.4 - w) keep.push(i); }
+        if (keep.length < 4) continue; const g = new THREE.BufferGeometry();
+        for (const nm of ['position', 'normal', 'uv']) { const a = s.attributes[nm], k = a.itemSize, d = new Float32Array(keep.length * 3 * k); keep.forEach((i, j) => { for (let v = 0; v < 3; v++) for (let c = 0; c < k; c++) { let u = a.getComponent(i + v, c); if (nm === 'position') u = c === 2 ? Math.max(-6.4, Math.min(6.4, u + 8)) : c === 0 ? Math.max(-6.6, Math.min(6.6, u)) : u; d[(j * 3 + v) * k + c] = u; } }); g.setAttribute(nm, new THREE.BufferAttribute(d, k)); }
+        const o = new THREE.Mesh(g, m.material); o.castShadow = false; o.receiveShadow = false; out.add(o);
+      }
+      return out;
+    };
+    const road = v => { const k = new Kit(), r = rng(1700 + v), L = CHUNK, X = HALF + 0.3; k.floor(X * 2, L, M.ymFloor, 0, 0, -L / 2, 8, 8);
+      for (const sx of [-1, 1]) for (let i = 0; i < 13; i++) { const w = 0.6 + r() * 1.5, h = 0.5 + r() * 1.6; k.box(w, h, 0.9 + r() * 0.8, M.ymRock, sx * (X + w * 0.32), -h / 2 - 0.03 - r() * 0.12, -(i + 0.5) * L / 13, 0, (r() - 0.5) * 0.3, r(), (r() - 0.5) * 0.3); }
+      for (let i = 0; i < 7; i++) { const w = 1.2 + r() * 2.4; k.box(w, 1.5 + r() * 3, w, M.ymRock, (r() - 0.5) * 5.4, -1.8 - r() * 1.6, -r() * L, 0, r(), r(), r()); }
+      for (let i = 0; i < 9; i++) { const s = 0.18 + r() * 0.7, sx = i % 2 ? 1 : -1; k.box(s, s * (0.4 + r()), s, M.ymRock, sx * (X + 1.4 + r() * 4), -1 + r() * 7, -r() * L, 0, r() * 3, r() * 3, r() * 3); }
+      for (let i = 0; i < 14; i++) { const s = 0.05 + r() * 0.1; k.box(s, s, s, M.ring, (r() > 0.5 ? 1 : -1) * (X + 0.8 + r() * 26), -2 + r() * 20, -r() * L, 0, 0.8, 0.8, 0.8); } return k; };
+    const names = Object.keys(DREAM), cut = {}, piece = (src, v, open) => cut[src + ':' + v + !!open] || (cut[src + ':' + v + !!open] = shard(BIOMES[src].proto[v % BIOMES[src].variants], 40 + src * 7 + v, open)), proto = [];
+    for (const nm of names) { const D = DREAM[nm]; D.at = proto.length; D.n = D.src < 0 ? 7 : 3;
+      for (let v = 0; v < D.n; v++) {
+        const g = new THREE.Group(), k = road(v % 2), s0 = v % 2 ? 1 : -1; k.lamp(s0 * (HALF - 0.3), 3.2, -8, D.lamp, 1.1); const b = k.build(); g.add(b); const src = q => D.src < 0 ? [0, 2, 5, 4, 10, 1, 3][(v + q) % 7] : D.src;
+        const put = (p, x, y, z, s, rx, ry, rz, still) => { const o = p.clone(); o.position.set(x, y, z); o.scale.setScalar(s); o.rotation.set(rx, ry, rz); if (!still) o.userData.fl = v * 1.7 + x; g.add(o); };
+        // 3つに1つは、道の上に残ったかけらの中を走りぬける（影との一騎打ちでは、今までの場所が次々と流れる）
+        if (D.src < 0 ? v % 2 === 0 : v === 2) { put(piece(src(0), v, true), 0, -0.06, -8, 1.1, 0.012, 0, s0 * 0.03, 1); put(piece(src(3), v + 1), s0 * 17, 5, -6, 0.75, -0.3, -s0 * 0.7, s0 * 0.9); }
+        else { put(piece(src(0), v), s0 * 14, 1.6 + (v % 3), -8, 1.0, 0.25, s0 * 0.7, s0 * -0.38); put(piece(src(3), v + 1), -s0 * 17, 6.5 - (v % 2) * 5, -4, 0.75, -0.45, -s0 * 1.0, s0 * 0.85); }
+        g.userData = { lamps: b.userData.lamps || k.lamps, segs: null }; proto.push(g);
+      } }
+    BIOMES.push({ id: 'yumeji', name: 'こわれた夢の道', variants: proto.length, proto, fog: [0x070a26, 0.013], hemi: [0xa8b2ff, 0x34346c, 1.25], moon: [0xc8d4ff, 2.3], sky: 'night', moonAt: [0, 80, -330, 150], exp: 1.05, floor: 'stone', now: 'kage' });
+  }
+
+  return { DREAM, BIOMES, sky, SKY, moon, clouds, M, props };
 }

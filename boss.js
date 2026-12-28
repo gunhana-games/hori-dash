@@ -1,9 +1,10 @@
 // ホリダッシュ：ボスの形と、戦い方（技）
-// ボスは1体ごとに戦い方がちがう。戦い方は「技」という部品に分けてあり、塔のてっぺんの大王は、ほかのボスの技を借りて使う
+// ボスは1体ごとに戦い方がちがう。戦い方は「技」という部品に分けてあり、塔のてっぺんの大王は king.js（塔で選んだ力をうばって使う）
 //   mash=連打で静電気 / gust=いびきの突風 / charge=突進をかべへ / notes=光った順にふむ / shuffle=本物さがし / rope=なわとび / shoot=空中戦 / lids=まぶた
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { makeFinal } from './final.js?v=139';
+import { makeFinal } from './final.js?v=171';
+import { makeKing } from './king.js?v=171';
 const TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, k) => a + (b - a) * k, smooth = k => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); };
 
 export function makeBoss(X) {
@@ -104,28 +105,39 @@ export function makeBoss(X) {
   const plug = new THREE.Group(); { const wh = std({ color: 0xf6f2e6, roughness: 0.4, emissive: 0x5a4a20 }), me = std({ color: 0xe8d9a0, roughness: 0.2, metalness: 0.9 }); put(plug, box(0.52, 0.62, 0.36), wh, 0, 0, 0); for (const sx of [-1, 1]) put(plug, box(0.07, 0.34, 0.2), me, sx * 0.14, 0.46, 0); const h = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloTex, color: 0xffd060, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); h.scale.setScalar(2.8); plug.add(h); const r = new THREE.Mesh(new THREE.TorusGeometry(0.72, 0.04, 6, 30), lit({ color: 0xffffff })); plug.add(r); plug.userData.ring = r; plug.visible = false; scene.add(plug); }
   // 空中戦の、光の玉
   const SN = 26, shots = new THREE.InstancedMesh(new THREE.SphereGeometry(0.13, 10, 8).scale(1, 1, 3.2), lit({ color: 0xfff3a0 }), SN), shotD = Array.from({ length: SN }, () => ({ on: 0, x: 0, y: 0, d: 0 })); shots.material.userData.glow = true; shots.frustumCulled = false; shots.visible = false; scene.add(shots);
+  // 空中戦の、動ける6つの場所。青 = 動ける、黄色 = 光の玉が月に当たる、赤 = 星が飛んでくる（赤い円が輪いっぱいになった時に当たる）
+  const cellG = new THREE.Group(), spotBase = () => new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, fog: false, toneMapped: false, side: THREE.DoubleSide }), spotsF = Array.from({ length: 6 }, () => { const g = new THREE.Group(), ring = new THREE.Mesh(new THREE.RingGeometry(0.8, 0.9, 48), spotBase()), disc = new THREE.Mesh(new THREE.CircleGeometry(0.8, 40), spotBase()); g.add(ring, disc); g.userData = { ring, disc }; cellG.add(g); return g; }); cellG.visible = false; scene.add(cellG);
+  const SPOT_Y = 0.95;   // 輪の中心の高さ（足もとの高さから、体のまん中まで）
+  function spots(b, m, dt) {
+    cellG.visible = true; const me = laneX() + S.fly.r * 3, d0 = b.dist - 1;
+    spotsF.forEach((g, i) => {
+      const l = i % 3, r = i > 2 ? 1 : 0, { ring, disc } = g.userData; let k = 0; for (const s of m.stars) if (!s.hit && s.l === l && s.r === r) k = Math.max(k, clamp(1 - (s.d - 0.5) / (d0 - 0.5), 0.02, 1));
+      const aim = Math.abs(LANES[l] - b.x) < 1.25; g.position.set(LANES[l], S.fly.rows[r] + SPOT_Y, -(S.z - 0.1)); ring.material.color.setHex(k > 0 ? 0xff3b30 : aim ? 0xffd23e : 0x9fc4ff); ring.material.opacity = k > 0 ? 1 : aim ? 0.95 : i === me ? 0.8 : 0.5;
+      g.userData.w = (g.userData.w || 1) + ((i === me ? 1.12 : 1) - (g.userData.w || 1)) * Math.min(1, dt * 14); g.scale.setScalar(g.userData.w); disc.visible = k > 0 || i === me && aim; disc.scale.setScalar(k > 0 ? 0.25 + 0.75 * k : 1); disc.material.color.setHex(k > 0 ? 0xff3b30 : 0xffd23e); disc.material.opacity = k > 0 ? 0.28 + 0.3 * k : 0.09;
+    });
+  }
   // 目を回した時の、頭の上の星
   const dizzy = new THREE.Group(); for (let i = 0; i < 5; i++) { const m = models.bstar.clone(); m.scale.setScalar(0.3); const w = new THREE.Group(); w.add(m); m.position.y = -0.3; w.position.set(Math.cos(i / 5 * TAU) * 1.2, 0, Math.sin(i / 5 * TAU) * 1.2); dizzy.add(w); } dizzy.visible = false; scene.add(dizzy);
-  const TOOLS = [boltM, strip, windG, bub, rope, plug, shots, dizzy, ...holders];
+  const TOOLS = [boltM, strip, windG, bub, rope, plug, shots, cellG, dizzy, ...holders];
 
   // ================================================================ 進め方
   const laneX = () => LANES.indexOf(LANES.reduce((a, x) => Math.abs(x - S.tx) < Math.abs(a - S.tx) ? x : a, LANES[0]));
-  const level = b => b.d.king ? (b.hp <= 3 ? 2 : 1) : Math.min(4, b.max - b.hp + (b.lv || 0));
+  const level = b => b.d.all ? 1 : b.d.king ? 2 : Math.min(4, b.max - b.hp + (b.lv || 0));
   const add = (m, o) => { scene.add(o); m.objs.push(o); return o; };
   function clean(m) { for (const o of m.objs) scene.remove(o); m.objs = []; }
-  function rest() { for (const o of TOOLS) o.visible = false; S.duel = ''; S.gauge = null; S.lidK = 0; S.fly = null; }
-  function begin(b) { rest(); b.m = null; b.wait = b.d.king ? 2.2 : 1.7; b.wd = null; b.y = 0; b.run = 1; b.place = null; b.list = b.d.moves.slice(); if (b.id === 'futon') FB.flipIn(b); else if (b.id === 'kage') FB.kageIn(b); if (b.d.king) { b.list = b.d.moves.map(x => [rnd(), x]).sort((a, c) => a[0] - c[0]).slice(0, b.max - 1).map(x => x[1]); b.list.push('lids'); } }
-  function next(b) { const id = b.d.king || b.d.seq ? b.list[clamp(b.max - b.hp, 0, b.list.length - 1)] : b.list[0]; b.m = { id, t: 0, p: '', pt: 0, objs: [], lv: level(b), n: 0, push: 0, pushT: 0 }; to(b.m, MV[id].first); X.hint('b_' + id); MV[id].start && MV[id].start(b, b.m); }
+  function rest() { for (const o of TOOLS) o.visible = false; S.duel = ''; S.gauge = null; S.lidK = 0; S.fly = null; if (S.play) KG.leave(); }
+  function begin(b) { rest(); b.m = null; b.wait = b.d.king ? 2.2 : 1.7; b.wd = null; b.y = 0; b.run = 1; b.place = null; b.list = b.d.moves.slice(); if (b.id === 'futon') FB.flipIn(b); else if (b.id === 'kage') FB.kageIn(b); else if (b.d.king) KG.begin(b); }
+  function next(b) { const id = b.d.king || b.d.seq ? b.list[clamp(b.max - b.hp, 0, b.list.length - 1)] : b.list[0]; b.m = { id, t: 0, p: '', pt: 0, objs: [], lv: level(b), n: 0, push: 0, pushT: 0 }; to(b.m, MV[id].first); if (id !== 'steal') X.hint('b_' + id); MV[id].start && MV[id].start(b, b.m); }
   const to = (m, p) => { m.p = p; m.pt = 0; };
   // 技の終わり。hit = 当てた
   function end(b, hit, wait) { const m = b.m; if (!m) return; MV[m.id].end && MV[m.id].end(b, m); clean(m); rest(); b.m = null; b.wd = null; b.y = 0; b.run = 1; b.wait = wait === undefined ? (hit ? 1.3 : 0.8) : wait; if (hit) X.bossHit(); }
-  function tick(b, dt) { if (FB.pre(b, dt)) return; if (!b.m) { b.wait -= dt; if (b.wait <= 0) next(b); return; } const m = b.m; m.t += dt; m.pt += dt; MV[m.id].tick(b, m, dt); }
+  function tick(b, dt) { if (FB.pre(b, dt) || KG.pre(b, dt)) return; if (!b.m) { b.wait -= dt; if (b.wait <= 0) next(b); return; } const m = b.m; m.t += dt; m.pt += dt; MV[m.id].tick(b, m, dt); }
   function stop(b) { if (b && b.m) clean(b.m); if (b) b.m = null; rest(); }
   const heroP = (y = 1.2) => W2.set(S.x, S.y + y, -S.z);
   const power = () => (S.pw && S.pw.mash ? 1.5 : 1);
   // 左右の連打（同じ側を続けて押しても、少ししかたまらない）
   function press(d) {
-    const b = S.boss, m = b && b.m; if (!m || (S.duel !== 'mash' && S.duel !== 'lids')) return false;
+    const b = S.boss, m = b && b.m; if (S.play) return KG.press(d); if (!m || (S.duel !== 'mash' && S.duel !== 'lids')) return false;
     const alt = d !== m.last; m.last = d; m.n += (alt ? 1 : 0.25) * power(); m.push = d; m.pushT = 1; S.mashNext = -d; X.buzz(8);
     if (m.id === 'mash' || m.id === 'oshi') { X.burst(W.set(S.x + d * 0.6, 1.2 + rnd(), -(S.z + 1.0)), 0x9fdcff, alt ? 7 : 2, 3.4, 2.5, 5); snd('shift', 0, 1.1 + m.n * 0.03); }
     else { m.k = Math.max(0, m.k - 0.062 * (alt ? 1 : 0.25) * power()); snd('shift2', 0, 0.8 + m.n * 0.02); }
@@ -138,7 +150,7 @@ export function makeBoss(X) {
   // ---- 大まくら: まくらをよけてから、とっ組み合い。左右にこすって、静電気をためる ----
   MV.mash = {
     first: 'throw',
-    start(b, m) { m.need = 13 + m.lv * 2; m.n = (b.keep || 0) * m.need; if (b.d.king) to(m, 'close'); else { b.wave = b.wave || 0; X.wave(b, m.lv); } },
+    start(b, m) { m.need = 13 + m.lv * 2; m.n = (b.keep || 0) * m.need; b.wave = b.wave || 0; X.wave(b, m.lv); },
     tick(b, m, dt) {
       if (m.p === 'throw') { X.throwQ(b); if (!b.q.length && !S.ents.length && m.pt > 0.8 && clear()) { to(m, 'close'); snd('whoosh'); } }
       else if (m.p === 'close') { if (m.hx === undefined) { if (!clear()) return; m.hx = LANES[laneX()]; } b.wd = 2.7; b.tx = S.tx = m.hx;   /* 真ん中へは動かさない。ボスのほうが、主人公のいる道へ来る */ if (m.pt > 0.5) { to(m, 'rub'); S.duel = 'mash'; S.mashNext = -1; snd('boyon'); X.shake(0.3); } }
@@ -218,18 +230,24 @@ export function makeBoss(X) {
   };
 
   // ---- 夢くいバク: 3体に分かれて、入れかわる。目で追って、本物に体当たり ----
+  // 分かれた直後に、本物だけを照らす光の柱（入れかわりが始まる前に消える）
+  const spotT = cv(8, 128, (c, w, h) => { const g = c.createLinearGradient(0, 0, 0, 128); g.addColorStop(0, '#000'); g.addColorStop(0.35, '#4a3a14'); g.addColorStop(1, '#ffdf8a'); c.fillStyle = g; c.fillRect(0, 0, 8, 128); }), spotM = new THREE.MeshBasicMaterial({ map: spotT, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }), spotG = new THREE.CylinderGeometry(0.5, 1.5, 9, 28, 1, true).translate(0, 4.5, 0), poolM = new THREE.MeshBasicMaterial({ color: 0xffd45a, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }), poolG = new THREE.RingGeometry(1.15, 1.6, 40).rotateX(-Math.PI / 2).translate(0, 0.07, 0);
+  const spotOf = () => { const g = new THREE.Group(); g.add(new THREE.Mesh(spotG, spotM), new THREE.Mesh(poolG, poolM)); return g; };
   MV.shuffle = {
     first: 'split',
-    start(b, m) { b.place = true; m.real = 1; m.pos = [0, 1, 2]; m.x = LANES.slice(); m.z = [0, 0, 0]; m.d0 = b.dist; m.x0 = b.x; m.fake = [0, 2].map(() => add(m, copyOf(b.o))); m.fake.forEach(f => { f.visible = false; }); m.left = [3, 6, 8, 9][Math.min(m.lv, 3)]; m.time = 0.46 - Math.min(m.lv, 3) * 0.05; m.sw = null; b.ry = 0; b.py = 0; },
+    start(b, m) { b.place = true; m.real = 1; m.pos = [0, 1, 2]; m.x = LANES.slice(); m.z = [0, 0, 0]; m.d0 = b.dist; m.x0 = b.x; m.fake = [0, 2].map(() => add(m, copyOf(b.o))); m.fake.forEach(f => { f.visible = false; }); m.spot = add(m, spotOf()); m.spot.visible = false; m.left = [3, 6, 8, 9][Math.min(m.lv, 3)]; m.time = 0.46 - Math.min(m.lv, 3) * 0.05; m.sw = null; b.ry = 0; b.py = 0; },
     tick(b, m, dt) {
-      const all = [m.fake[0], b.o, m.fake[1]], sc = CFG.bossSize * (b.d.king ? 0.62 : 0.78);
-      if (m.p === 'split') { const k = smooth(m.pt / 0.5); b.dist = lerp(m.d0, 10, k); b.x = lerp(m.x0, 0, k); m.k = smooth((m.pt - 0.6) / 0.3); if (m.pt > 0.6 && !m.pf) { m.pf = 1; for (const f of m.fake) f.visible = true; X.burst(W.set(0, 1.6, -(S.z + 10)), 0xd8b8ff, 40, 7, 3, 4); snd('poff'); snd('micro'); } if (m.pt > 1.35) to(m, 'mix'); }
+      const all = [m.fake[0], b.o, m.fake[1]], sc = CFG.bossSize * 0.78;
+      if (m.p === 'split') { const k = smooth(m.pt / 0.5); b.dist = lerp(m.d0, 10, k); b.x = lerp(m.x0, 0, k); m.k = smooth((m.pt - 0.6) / 0.3); if (m.pt > 0.6 && !m.pf) { m.pf = 1; for (const f of m.fake) f.visible = true; X.burst(W.set(0, 1.6, -(S.z + 10)), 0xd8b8ff, 40, 7, 3, 4); snd('poff'); snd('micro'); } 
+        m.sp = smooth((m.pt - 0.8) / 0.2) * (1 - smooth((m.pt - 1.95) / 0.25)); m.sm = 1 - smooth((m.pt - 1.7) / 0.35); if (m.pt > 0.85 && !m.ps) { m.ps = 1; snd('roar', 0.9); X.ring(W.set(LANES[m.pos[m.real]], 0, -(S.z + b.dist)), 0xffd45a, 0.6, 3.4, 0.6); }
+        if (m.pt > 2.25) { m.sp = m.sm = 0; to(m, 'mix'); } }
       else if (m.p === 'mix') {
         if (!m.sw) { if (m.left <= 0) { to(m, 'come'); snd('roar', 0.9); } else { const a = Math.floor(rnd() * 3), c = (a + 1 + Math.floor(rnd() * 2)) % 3; m.sw = { a, c, t: 0 }; m.left--; snd('shift', 0, 0.9 + rnd() * 0.3); } }
         else { const s = m.sw; s.t += dt / m.time; const k = smooth(s.t), xa = LANES[m.pos[s.a]], xc = LANES[m.pos[s.c]]; m.x[s.a] = lerp(xa, xc, k); m.x[s.c] = lerp(xc, xa, k); m.z[s.a] = Math.sin(k * Math.PI) * 2.1; m.z[s.c] = -m.z[s.a]; if (s.t >= 1) { const q = m.pos[s.a]; m.pos[s.a] = m.pos[s.c]; m.pos[s.c] = q; m.x[s.a] = LANES[m.pos[s.a]]; m.x[s.c] = LANES[m.pos[s.c]]; m.z[s.a] = m.z[s.c] = 0; m.sw = null; } }
       } else if (m.p === 'come') { const T = 1.75 - Math.min(m.lv, 3) * 0.12, k = m.pt / T; b.dist = k < 0.45 ? 10 : lerp(10, 1.1, Math.pow((k - 0.45) / 0.55, 1.6));
         if (k >= 1) { const l = laneX(), i = m.pos.indexOf(l), p = W.set(LANES[l], 1.4, -(S.z + 1.2)).clone(); if (i === m.real) { snd('hit'); X.hitMark(p, 3); X.starBurst(p, 12, 0xd8b8ff, 0.9, 6); b.place = false; b.x = b.tx = LANES[l]; return end(b, true); } X.burst(p, 0xb890ff, 46, 5, 3.5, 4); snd('yawn'); if (X.hurt(2.0)) S.drowsy = 2.2; b.x = b.tx = LANES[m.pos[m.real]]; return end(b, false, 0.6); } }
-      if (m.p !== 'split' || m.pf) all.forEach((o, i) => { const k = m.p === 'split' ? m.k : 1, run = m.p === 'come' ? 14 : 7; o.position.set(lerp(0, m.x[i], k), Math.abs(Math.sin(m.t * run + i * 0.0)) * 0.22, -(S.z + b.dist + m.z[i])); o.rotation.set(0, 0, Math.sin(m.t * run) * 0.05); o.scale.setScalar(sc); }); else { b.o.position.set(b.x, 0, -(S.z + b.dist)); b.o.scale.setScalar(lerp(CFG.bossSize, sc, smooth(m.pt / 0.6))); }
+      if (m.p !== 'split' || m.pf) all.forEach((o, i) => { const k = m.p === 'split' ? m.k : 1, run = m.p === 'come' ? 14 : 7; o.position.set(lerp(0, m.x[i], k), Math.abs(Math.sin(m.t * run)) * (i === m.real ? 0.22 + 0.55 * (m.sp || 0) : 0.22 - 0.16 * (m.sm || 0)), -(S.z + b.dist + m.z[i])); o.rotation.set(0, 0, Math.sin(m.t * run) * 0.05); o.scale.setScalar(sc * (m.p !== 'split' ? 1 : i === m.real ? 1 + 0.16 * (m.sp || 0) : 1 - 0.42 * (m.sm === undefined ? 1 : m.sm))); }); else { b.o.position.set(b.x, 0, -(S.z + b.dist)); b.o.scale.setScalar(lerp(CFG.bossSize, sc, smooth(m.pt / 0.6))); }
+      m.spot.visible = m.sp > 0.01; if (m.spot.visible) { m.spot.position.set(m.x[m.real] * m.k, 0, -(S.z + b.dist)); spotM.opacity = 0.75 * m.sp; poolM.opacity = 0.95 * m.sp; }
       m.own = true;
     },
     end(b) { b.place = false; },
@@ -267,7 +285,7 @@ export function makeBoss(X) {
       if (!S.fly) { S.fly = { rows: [1.0, 3.1], r: 0 }; S.duel = 'fly'; }   // ほかの仕掛けの終わりに、空から下ろされていたら、もどす
       b.y = b.d.sky ? 0.2 : 0.6; if (m.p === 'up') { if (m.pt > 0.6) to(m, 'war'); return; }
       const lv = level(b);
-      if ((m.mv -= dt) <= 0) { m.mv = 1.9 - lv * 0.15; b.tx = LANES[Math.floor(rnd() * 3)]; }
+      spots(b, m, dt); if ((m.mv -= dt) <= 0) { m.mv = 1.9 - lv * 0.15; b.tx = LANES[Math.floor(rnd() * 3)]; }
       if ((m.cool -= dt) <= 0) { m.cool = 0.15; const s = shotD.find(q => !q.on); if (s) { s.on = 1; s.x = S.x; s.y = S.y + 1.0; s.d = 1; snd('shift2', 0, 1.8); } }
       shotD.forEach((s, i) => { if (s.on) { s.d += 46 * dt; if (s.d >= b.dist - 0.8) { s.on = 0; if (Math.abs(s.x - b.x) < 1.25 && m.p === 'war' && b.hurt <= 0) { m.n += power(); b.toss = Math.max(b.toss, 0.1); X.burst(W.set(s.x, s.y, -(S.z + b.dist) + 1), 0xfff3a0, 4, 3, 2, 4); } } } if (s.on) MX.makeTranslation(s.x, s.y, -(S.z + s.d)); else MX.makeTranslation(0, -99, 0); shots.setMatrixAt(i, MX); }); shots.instanceMatrix.needsUpdate = true;
       S.gauge = Math.min(1, m.n / m.need);
@@ -275,10 +293,10 @@ export function makeBoss(X) {
         m.star = 1.12 - lv * 0.1; const cells = [0, 1, 2, 3, 4, 5].sort(() => rnd() - 0.5).slice(0, 2 + Math.min(lv, 3)); const me = laneX() + S.fly.r * 3; if (!cells.includes(me)) cells[0] = me;   /* 同じ所にじっとしていると当たる */
         for (const c of cells) { const o = add(m, models.bstar.clone()); o.scale.setScalar(0.62); m.stars.push({ o, l: c % 3, r: Math.floor(c / 3), d: b.dist - 1, sx: b.x }); } snd('dash', 0.25); b.toss = 0.22;
       }
-      for (let i = m.stars.length - 1; i >= 0; i--) { const s = m.stars[i], d0 = b.dist - 1; s.d -= (13 + lv * 1.2) * dt; const k = smooth((d0 - s.d) / 4); s.o.position.set(lerp(s.sx, LANES[s.l], k), lerp(3, S.fly.rows[s.r] + 0.35, k), -(S.z + s.d)); s.o.rotation.z += dt * 6;
+      for (let i = m.stars.length - 1; i >= 0; i--) { const s = m.stars[i], d0 = b.dist - 1; s.d -= (13 + lv * 1.2) * dt; const k = smooth((d0 - s.d) / 4); s.o.position.set(lerp(s.sx, LANES[s.l], k), lerp(3, S.fly.rows[s.r] + SPOT_Y - 0.6, k), -(S.z + s.d)); s.o.rotation.z += dt * 6;
         if (!s.hit && s.d < 0.5) { s.hit = 1; if (laneX() === s.l && Math.abs(S.y - S.fly.rows[s.r]) < 1.05) { X.hurt(2.4); X.burst(s.o.position, 0xffe07a, 20, 4, 3, 5); s.d = -9; } else if (laneX() === s.l || Math.abs(S.y - S.fly.rows[s.r]) < 1.05) { X.comboUp(); } }
-        if (s.d < -5) { scene.remove(s.o); m.stars.splice(i, 1); } }
-      if (m.n >= m.need) { m.n = 0; for (const s of m.stars) scene.remove(s.o); m.stars = []; m.star = 1.3; m.need = 15 + (level(b) + 1) * 2; if (b.d.king || b.hp <= 1) return end(b, true); X.bossHit(); }
+        if (s.d < -0.4) { scene.remove(s.o); m.stars.splice(i, 1); } }
+      if (m.n >= m.need) { m.n = 0; for (const s of m.stars) scene.remove(s.o); m.stars = []; m.star = 1.3; m.need = 15 + (level(b) + 1) * 2; if (b.d.all || b.hp <= 1) return end(b, true); X.bossHit(); }
     },
     end(b) { S.air = true; S.vy = 0; b.y = 0; },
   };
@@ -300,19 +318,20 @@ export function makeBoss(X) {
 
   // 最後のボス・裏ボス・エンディング（final.js）
   const FB = makeFinal(X, { MV, to, std, lit, box, ball, cyl, put, cv, end, laneX, snd, clear, add }); TOOLS.push(...FB.tools);
+  const KG = makeKing(X, { MV, to, std, lit, box, ball, cyl, put, end, laneX, snd }); TOOLS.push(...KG.TOOLS);
 
   // ================================================================ ボスの体の動き（種類ごとの、しぐさ）
   function act(b, dt) {
-    const u = b.o.userData, t = b.t;
+    const u = b.o.userData, t = b.t; if (b.id === 'kage') FB.sizeUp(b);
     if (b.stars > 0) { b.stars -= dt; dizzy.visible = b.stars > 0 && b.o.visible; dizzy.position.copy(b.o.position); dizzy.position.y += b.id === 'king' ? 6 : 4.2; dizzy.rotation.y = t * 5; b.o.rotation.z += Math.sin(t * 9) * 0.22; } else if (dizzy.visible) dizzy.visible = false;
     if (u.belly) { const k = 1 + (b.puff || 0) * 0.42 + Math.sin(t * 2.2) * 0.03; u.belly.scale.set(k, 1 + (k - 1) * 0.6, k); u.mouth.scale.setScalar(1 + (b.m && b.m.p === 'blow' ? 1.5 : (b.puff || 0) * 0.9)); u.head.rotation.x = -(b.puff || 0) * 0.35 + (b.m && b.m.p === 'blow' ? 0.35 : 0) + Math.sin(t * 2.2) * 0.04; }
     if (u.drum) { const v = b.crazy ? 26 : 2.2; u.drum.rotation.x += dt * v; u.dancer.rotation.y += dt * v * 0.8; u.key.rotation.x += dt * v * 0.5; u.drawer.position.z = 0.84 + (b.toss > 0 ? 0.35 * Math.sin(b.toss / 0.22 * Math.PI) : 0); if (b.crazy) b.o.rotation.z += (rnd() - 0.5) * 0.3; }
-    if (b.id === 'king') { const md = S.lidK > 0 ? S.lidK : 0.35 + 0.12 * Math.sin(t * 1.3); for (const l of u.lids) l.rotation.x = 0.1 + md * 1.05; u.mouth.scale.y = 1 + Math.max(0, Math.sin(t * 1.7)) * 0.7; const r = b.toss > 0 ? 0.8 : 0, z = b.m && b.m.id === 'lids' ? 1.0 : 0; u.armL.rotation.x += (-0.5 - r - z - u.armL.rotation.x) * Math.min(1, dt * 8); u.armR.rotation.x += (-0.5 - r - z + Math.sin(t * 1.9) * 0.15 - u.armR.rotation.x) * Math.min(1, dt * 8); u.head.rotation.z = Math.sin(t * 1.1) * 0.08; }
+    if (b.id === 'king') { KG.orbit(b); const md = S.lidK > 0 ? S.lidK : 0.35 + 0.12 * Math.sin(t * 1.3); for (const l of u.lids) l.rotation.x = 0.1 + Math.max(md, b.yawn || 0) * 1.05; { const y = b.yawn || 0; u.mouth.scale.set(1 + y * 0.55, (1 + Math.max(0, Math.sin(t * 1.7)) * 0.7) * (1 - Math.min(1, y * 3)) + y * 4.4 + Math.min(1, y * 3) * 0.6, 1 + y); u.mouth.position.y = -0.46 - y * 0.3; u.head.rotation.x = -y * 0.35; } const r = b.toss > 0 ? 0.8 : 0, z = b.m && b.m.id === 'lids' ? 1.0 : (b.yawn || 0) * 1.7; u.armL.rotation.x += (-0.5 - r - z - u.armL.rotation.x) * Math.min(1, dt * 8); u.armR.rotation.x += (-0.5 - r - z + Math.sin(t * 1.9) * 0.15 - u.armR.rotation.x) * Math.min(1, dt * 8); u.head.rotation.z = Math.sin(t * 1.1) * 0.08; }
     if (u.head && b.id === 'baku') u.head.rotation.x = Math.sin(t * 5) * 0.08;
   }
   // 主人公の姿（連打・空を飛ぶ・突風）。main.js の姿の計算のあとに呼ぶ
   function pose(hero, H, dt, applyPose) {
-    const b = S.boss, m = b && b.m; if (S.mode !== 'play') return; if (b.id === 'kage' && !(b.dead > 0)) FB.mimic(hero, b); if (b.id === 'futon' && b.dead > 0) return FB.holdPose(hero, H, b);
+    const b = S.boss, m = b && b.m; if (S.mode !== 'play') return; if (S.play) return KG.pose(hero, H); if (b.id === 'kage' && b.face > 0) return FB.facePose(hero, H, b, applyPose); if (b.id === 'kage' && !(b.dead > 0)) FB.mimic(hero, b); if (b.id === 'futon' && b.dead > 0) return FB.holdPose(hero, H, b);
     if (m && m.pushT > 0) m.pushT = Math.max(0, m.pushT - dt * 7);
     if (S.duel === 'mash' && m) { const p = (m.push || 0) * smooth(m.pushT); hero.position.x += p * 0.42; hero.rotation.set(0.1, -p * 0.35, -p * 0.16); H.body.rotation.set(0.5, 0, 0); for (const s of ['L', 'R']) { H['arm' + s].rotation.set(-1.75 - p * (s === 'L' ? 0.35 : -0.35), 0, 0); H['elbow' + s].rotation.set(-0.25, 0, 0); } b.o.position.x += p * 0.3; b.o.rotation.z -= p * 0.09; b.o.rotation.y -= p * 0.12; }
     else if (S.duel === 'lids' && m) { const p = (m.push || 0) * smooth(m.pushT); hero.rotation.set(-0.1, 0, -p * 0.14); H.body.rotation.set(-0.1, 0, 0); for (const s of ['L', 'R']) { H['arm' + s].rotation.set(-2.7 + p * (s === 'L' ? 0.25 : -0.25), 0, 0); H['elbow' + s].rotation.set(-0.35, 0, 0); } }
@@ -320,5 +339,5 @@ export function makeBoss(X) {
     else if (m && m.id === 'gust' && m.p === 'blow') { hero.rotation.x = 0.28; H.body.rotation.x += 0.25; for (const s of ['L', 'R']) { H['arm' + s].rotation.set(-1.5, 0, s === 'L' ? 0.2 : -0.2); H['elbow' + s].rotation.set(-1.5, 0, 0); } if (m.hit) { hero.position.z += Math.sin(clamp((m.pt - 0.3) * 2, 0, 1) * Math.PI) * 1.4; hero.rotation.x = -0.6; } }
   }
   function flyPose(hero, H, t) { const f = clamp(S.flyV || 0, -1, 1); hero.rotation.x = -1.12 + f * 0.35; hero.position.y += 0.75; H.body.rotation.set(-0.1, 0, 0); H.head.rotation.set(-0.85, 0, 0); H.hips.rotation.y = 0; for (const s of ['L', 'R']) { const q = s === 'L' ? 1 : -1; H['arm' + s].rotation.set(s === 'R' ? -2.95 : 0.35, 0, s === 'R' ? 0.1 : -0.25); H['elbow' + s].rotation.set(-0.08, 0, 0); H['leg' + s].rotation.set(0.12 + Math.sin(t * 9) * 0.12 * q, 0, 0); H['knee' + s].rotation.set(0.25, 0, 0); } }
-  return { FB, begin, tick, stop, press, act, pose, flyPose, MV, NAMES, TOOLS, bolt, end: hit => S.boss && end(S.boss, hit) };
+  return { FB, KG, begin, tick, stop, press, act, pose, flyPose, MV, NAMES, TOOLS, bolt, end: hit => S.boss && end(S.boss, hit) };
 }

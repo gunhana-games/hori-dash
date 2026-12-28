@@ -78,6 +78,10 @@ window.CFG = {
   pillowFrom: 1,      // まくらが飛んでくるのは、何番目の夜からか（0 が最初）
   pillowTime: 1.15,   // まくらが落ちるまで
   sheepFrom: 2,       // ひつじが走ってくるのは、何番目の夜からか
+  runnerH: 0.5,       // うしろから来るひつじ・みかんを、とびこえられる高さ
+  yawnSee: 1.7,       // あくびの波が来る何秒前から、空気が吸われるのが見えるか
+  bikeRow: 0.8, bikeHit: 3,   // 自転車の道: 物がならぶ間かく（秒）・ぶつかった時に、布団がせまる長さ
+  zone2Len: 42,       // この秒数より長い夜は、専用コースが2回出る
   sheepRun: 7,        // ひつじが、主人公より速い分
   mikanRun: 6,        // みかんが、主人公より速い分
   yawnFrom: 3,        // あくびの波が来るのは、何番目の夜からか
@@ -101,12 +105,7 @@ window.CFG = {
   bossLead: 1.05,     // 物が落ちる場所は、この秒数ぶん先
   bossRoll: 5,        // 転がってくる物の速さ
   kingHurt: 5.2,      // 眠気の大王の攻めに当たった時、布団がせまる長さ（メートル）
-  playCreep: 0.8,     // 眠気の大王の「遊び」の間、布団がせまる速さ（同じく何倍か）
-  kingCreep: 0.45,    // 眠気の大王の間、布団がせまる速さ（ボスの間の、さらに何倍か）
-  kageCreep: 0.5,     // 裏ボスの間、うしろのなだれがせまる速さ（ボスの間の、さらに何倍か）
   lastHit: 1.6,       // 最後のボスの攻撃に当たった時、うしろのなだれがせまる長さの倍率
-  bossSafe: 5,        // ボスの間、時間だけで布団がつめてくるのは、この近さまで（メートル）
-  bossCreep: 0.6,     // ボスの間の、布団の近づき方（ふだんの何倍か）
   bossHitPt: 800,     // 当てた時の点（× その夜の倍率）
   bossPt: 4000,       // ボスをたおした時の点（× その夜の倍率）
   bossHitPush: 3,     // 当てた時に、布団が遠のく長さ
@@ -122,27 +121,27 @@ window.CFG = {
 // 夜ごとの設定。biome = 走る場所（0 屋敷の廊下 / 1 夜の商店街 / 2 鳥居の参道 / 3 屋根の上 / 4 夜の駅のホーム / 5 海ぞいの桟橋 / 6 ギター工房 / 7 雲の上）、boss: 1 = 夜の終わりにボスが出る、boss1: 1 = おやつプランからボスが出る（どのボスかは、走るたびにくじ引き。main.js の drawBoss）、mul = 点の倍率、len = 長さ（秒）、rowTime = 物の列が来る間かく（秒）。夜が進むほど、長く、物が多い
 // want = その夜に多く出る物、fog・sky = 2周目の色ちがい
 window.NIGHTS = [
-  { key: "amagasaki", len: 18, rowTime: 1.3, name: "尼崎の夜", sleep: "8時間", biome: 0, mul: 1, want: ["book"] },
-  { key: "ongaku", len: 20, rowTime: 1.17, name: "音楽の夜", sleep: "7時間", biome: 1, mul: 1.5, want: ["mic"] },
-  { key: "abura", len: 22, rowTime: 1.06, name: "油絵の夜", sleep: "6時間", biome: 2, mul: 2, want: ["palette"] },
-  { key: "koubou", len: 25, rowTime: 0.92, name: "ギター工房の夜", sleep: "4時間半", biome: 3, mul: 3, want: ["guitar"], boss: 1 },
-  { key: "plant", len: 28, rowTime: 0.76, name: "プラント設計の夜", sleep: "3時間", biome: 4, mul: 4, want: ["blueprint"], boss1: 1 },
-  { key: "nature", len: 31, rowTime: 0.79, name: "25歳の夜", sleep: "45分", biome: 5, mul: 6, want: ["note", "dumbbell"], boss: 1 },
-  { key: "ima", len: 34, rowTime: 0.78, name: "30分の夜", sleep: "30分", biome: 10, mul: 8, want: ["book", "note"], boss1: 1 },
+  { key: "amagasaki", len: 20, rowTime: 1.3, name: "尼崎の夜", sleep: "8時間", biome: 0, mul: 1, want: ["book"] },
+  { key: "ongaku", len: 24, rowTime: 1.17, name: "音楽の夜", sleep: "7時間", biome: 1, mul: 1.5, want: ["mic"] },
+  { key: "abura", len: 28, rowTime: 1.06, name: "油絵の夜", sleep: "6時間", biome: 2, mul: 2, want: ["palette"] },
+  { key: "koubou", len: 33, rowTime: 0.92, name: "ギター工房の夜", sleep: "4時間半", biome: 3, mul: 3, want: ["guitar"], boss: 1 },
+  { key: "plant", len: 38, rowTime: 0.76, name: "プラント設計の夜", sleep: "3時間", biome: 4, mul: 4, want: ["blueprint"], boss1: 1 },
+  { key: "nature", len: 44, rowTime: 0.79, name: "25歳の夜", sleep: "45分", biome: 5, mul: 6, want: ["note", "dumbbell"], boss: 1 },
+  { key: "ima", len: 50, rowTime: 0.78, name: "30分の夜", sleep: "30分", biome: 10, mul: 8, want: ["book", "note"], boss1: 1 },
   // ここから先は「配信の夜」。場所は順に変わり、数字は一晩ごとに増える
-  { key: "haishin", len: 38, rowTime: 0.66, name: "配信の夜", sleep: "30分", biome: 11, mul: 10, want: ["camera"], boss: 1 },
+  { key: "haishin", len: 56, rowTime: 0.66, name: "配信の夜", sleep: "30分", biome: 11, mul: 10, want: ["camera"], boss: 1 },
 ];
 // 8つの夜のあと。短く走って、最後のボス
 window.LAST_NIGHT = { key: "last", name: "最後の夜", sleep: "30分", biome: 0, fog: 0x1c0a10, sky: "deep", mul: 12, want: ["book", "guitar"], boss: "futon", last: 1, speed: 18.5, creep: 1.1, rowTime: 0.95 };
 
 // 裏の夜（ごはんプラン）。場所は、ギター工房（6）と雲の上（7）が中心。ボスは2夜ごと
 window.NIGHTS_URA = [
-  { key: "u1", name: "工房にこもる夜", sleep: "3時間", biome: 6, mul: 3, want: ["guitar"] },
-  { key: "u2", name: "夢の中の夜", sleep: "2時間", biome: 7, mul: 4, want: ["book"], boss: 1 },
-  { key: "u3", name: "終電の夜", sleep: "90分", biome: 4, mul: 5, want: ["blueprint"] },
-  { key: "u4", name: "こたつの夜", sleep: "45分", biome: 6, mul: 6, want: ["mic"], boss: 1 },
-  { key: "u5", name: "夜の海の夜", sleep: "30分", biome: 5, mul: 8, want: ["note"] },
-  { key: "u6", name: "夢のつづきの夜", sleep: "30分", biome: 7, mul: 10, want: ["camera"], boss: 1 },
+  { key: "u1", len: 26, name: "工房にこもる夜", sleep: "3時間", biome: 6, mul: 3, want: ["guitar"] },
+  { key: "u2", len: 30, name: "夢の中の夜", sleep: "2時間", biome: 7, mul: 4, want: ["book"], boss: 1 },
+  { key: "u3", len: 35, name: "終電の夜", sleep: "90分", biome: 4, mul: 5, want: ["blueprint"] },
+  { key: "u4", len: 40, name: "こたつの夜", sleep: "45分", biome: 6, mul: 6, want: ["mic"], boss: 1 },
+  { key: "u5", len: 46, name: "夜の海の夜", sleep: "30分", biome: 5, mul: 8, want: ["note"] },
+  { key: "u6", len: 52, name: "夢のつづきの夜", sleep: "30分", biome: 7, mul: 10, want: ["camera"], boss: 1 },
 ];
 
 // 商店街の、のれんと看板の字（どれも、この人の小ネタにちなんだ店）
@@ -250,7 +249,7 @@ window.LINES = {
   planeAll: ["ぜんぶ取った！"],
   gitaIn: ["弦わたり！"],
   gitaAll: ["1曲ひけた！"],
-  bikeAll: ["ぜんぶ飛ばした！"],
+  bikeAll: ["ぜんぶぬけた！"],
   slide: ["くぐった！"],
   deep: ["すぐうしろ！", "背中に布団！", "引力の中！"],
 };
@@ -337,9 +336,9 @@ window.HINTS = {
   yuge: "ゆげで前がかすむ。足もとを見る",
   close: "布団がすぐうしろ。今が、かせぎ時",
   pillow: "まくらが飛んでくる。光る輪をよける",
-  sheep: "うしろから、ひつじが走ってくる",
-  mikan: "うしろから、みかんが転がってくる",
-  yawn: "あくびの波は、とんでかわす",
+  sheep: "うしろから、ひつじ。よけるか、とぶ",
+  mikan: "うしろから、みかん。よけるか、とぶ",
+  yawn: "光る線が足もとに来たら、とぶ",
   alarm: "目覚ましが鳴る間、布団は動けない",
   gyudon: "牛丼で、布団がいちばん遠くへ",
   micro: "次につかまったら、おしまい",
@@ -349,7 +348,7 @@ window.HINTS = {
   slide: "下にはらって、くぐる",
   fork: "分かれ道。いる道の側へ曲がる",
   zone: "座布団すべり。コーヒーを全部取ろう",
-  zoneBike: "かべも走れる。ぶつかって飛ばそう",
+  zoneBike: "かべも走れる。すき間をぬけよう",
   zoneBoard: "たおれる方と、反対がわを押す",
   zoneRocket: "上下左右に飛んで、輪をくぐる",
   plane: "押すと上がる。はなすと下がる",
@@ -428,7 +427,7 @@ window.MISSIONS = [
   { key: "boss", n: 1, text: "ボスを1体たおす" },
   { key: "bridges", n: 2, text: "橋を2回わたる" },
   { key: "lane1N", n: 2, text: "一本道を2回ぬける" },
-  { key: "smash", n: 8, text: "自転車で8個はね飛ばす" },
+  { key: "smash", n: 8, text: "自転車の道で8回すりぬける" },
   { key: "coffee", n: 80, text: "コーヒーを80個取る" },
 ];
 

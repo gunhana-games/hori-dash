@@ -319,7 +319,7 @@
       const L = window.LINES.fall, said = s.said || {}, got = L.filter((x, i) => said[i]).length;
       h += '<div class="count">布団に吸われた時のひと言　' + got + ' / ' + L.length + '</div>';
       L.forEach((x, i) => { h += '<div class="card' + (said[i] ? '' : ' lock') + '"><div><p>' + (said[i] ? '「' + esc(x.t) + '」<small class="src">' + esc(x.src) + '</small>' : '「……」') + '</p></div></div>'; });
-      h += '<div class="src">ひと言は、このゲームの主人公のせりふです（創作）。</div>';
+      h += '<div class="src">ひと言は、本人の取材や著書での言葉です。出どころは、それぞれの下に書いています。</div>';
     }
     b.innerHTML = h; b.scrollTop = 0;
   }

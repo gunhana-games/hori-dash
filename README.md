@@ -72,3 +72,9 @@
 - 書体のライセンス文は `assets/*_OFL.txt`、three.js は `lib/THREE_LICENSE.txt`。
 - 作者名の表示が必要な素材（CC-BY など）は使っていない。
 - 効果音ラボの音は、切り出して音量をそろえ、`audio.js` にまとめて組みこんでいる。元のファイルは、ここには置いていない。
+
+## ほかの言語（英語・中国語・韓国語）
+
+- 最初の画面のボタン（`data-gh-lang`）で切りかわる。`lang/` と `howto/<言語>/` は道具で作った物なので、手で直さない。
+- 訳の元は `アプリ/tools/lang/dict/futon-inryoku/`。作り方は `アプリ/tools/lang/書き方.md`。文や遊び方を変えたら、訳も足して作り直す。
+- `lang/` の書体は Google Fonts の物（SIL Open Font License 1.1 など。作者と出どころは `lang/LICENSE.txt`）。

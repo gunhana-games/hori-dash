@@ -130,13 +130,14 @@ function shopTex(word, noren, seed) {
   g.fillStyle = noren; g.fillRect(30, 0, 452, 122);
   for (let i = 1; i < 4; i++) { g.fillStyle = 'rgba(0,0,0,0.5)'; g.fillRect(30 + i * 113 - 2, 40, 4, 84); }
   g.fillStyle = '#fff6e0'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '400 84px "FiDela","FiMaru",sans-serif';
-  const chars = [...word]; chars.forEach((ch, i) => g.fillText(ch, 256 + (i - (chars.length - 1) / 2) * 113, 64));
+  const chars = [...word]; if (window.ghLang.id !== 'ja') g.fillText(window.T(word), 256, 64, 420); else chars.forEach((ch, i) => g.fillText(ch, 256 + (i - (chars.length - 1) / 2) * 113, 64));
   return tex(c);
 }
 // たて長の看板（そで看板）
 function signTex(word, bg, fg) {
   const [c, g] = canvas(128, 384); g.fillStyle = bg; g.fillRect(0, 0, 128, 384); g.strokeStyle = fg; g.lineWidth = 6; g.strokeRect(8, 8, 112, 368);
-  g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle'; const chars = [...word]; g.font = `400 ${Math.min(96, 330 / chars.length)}px "FiDela","FiMaru",sans-serif`;
+  g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle'; if (window.ghLang.id === 'en') { g.translate(64, 192); g.rotate(Math.PI / 2); g.font = '400 76px "FiDela",sans-serif'; g.fillText(window.T(word), 0, 4, 330); return tex(c); }   // 英語は、横にねかせて書く
+  const chars = [...window.T(word)]; g.font = `400 ${Math.min(96, 330 / chars.length)}px "FiDela","FiMaru",sans-serif`;
   chars.forEach((ch, i) => g.fillText(ch, 64, 192 + (i - (chars.length - 1) / 2) * (340 / chars.length)));
   return tex(c);
 }

@@ -2,6 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
+<script src="lang/lang.js?v=5b95bc6"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>ホリダッシュ</title>
 <meta name="description" content="巨大な布団から、走って逃げろ。8つの夜をこえて、最後のボスへ。超短眠のあの人の小ネタがつまった、寝ないためのゲーム。">
@@ -78,6 +79,11 @@
   #caption img{width:46px;height:46px;flex:none}
   #capName{font-size:13px;font-weight:700;color:var(--gold)} #capNote{font-size:min(12.5px,3.2vw);line-height:1.45;white-space:nowrap}
   #capNote,.card p,.story p,#note,.src{word-break:auto-phrase;text-wrap:pretty}
+  /* ほかの言語（日本語の見た目は変えない） */
+  html:lang(zh-Hans) #gh-howto, html:lang(zh-Hans) #gh-howto button { font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif; } html:lang(ko) #gh-howto, html:lang(ko) #gh-howto button { font-family: "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif; }
+  html:is(:lang(ko),:lang(zh-Hans)) #stage{font-synthesis:none} html:lang(ko) #stage{word-break:keep-all} html:is(:lang(en),:lang(ko),:lang(zh-Hans)) #capNote{white-space:normal} html:is(:lang(en),:lang(ko),:lang(zh-Hans)) #guide{white-space:normal;text-wrap:balance;line-height:1.25}
+  html:is(:lang(en),:lang(ko)) :is(#banNo,#clNo,#foe small){letter-spacing:.06em;text-indent:0} html:is(:lang(en),:lang(ko)) :is(#banName,#om b){letter-spacing:0}
+  html:lang(en) #clSleep{zoom:.72} html:not(:lang(ja)) #clSleep svg{flex:none} html:not(:lang(ja)) #clSleep>*{white-space:nowrap} html:lang(en) #enNo{letter-spacing:.02em;text-indent:0}  html:lang(en) #logo #logoA{width:62%} html:lang(zh-Hans) #logo #logoA{width:36%} html:lang(zh-Hans) #logo #logoB{width:80%} html:lang(ko) #logo #logoA{width:50%} html:lang(ko) #logo #logoB{width:84%} html:lang(zh-Hans) #clear #clImg{width:min(52%,210px)} html:lang(ko) #clear #clImg{width:min(64%,260px)}
   #capNew{font:400 10px/1 var(--dela);background:var(--red);color:#fff;border-radius:6px;padding:3px 5px;margin-left:6px;vertical-align:1px}
   #banner{position:absolute;left:0;right:0;top:27%;text-align:center;opacity:0;pointer-events:none}
   #banner.on{animation:banner 2.3s ease-out both} #banner.late.on{animation-delay:1.35s}
@@ -537,6 +543,7 @@ a.gh-howto-open{cursor:pointer;white-space:nowrap;}
         <a class="gh-howto-open" href="#gh-howto" aria-label="遊び方とコツ"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.500"/><path d="M9.300 9.500a2.800 2.800 0 1 1 3.900 2.500c-.8.4-1.200.9-1.200 1.900M12 17v.1"/></svg>遊び方</a>
         <a href="https://gunhana.com/" aria-label="ほかのゲームも遊ぶ"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="6.500" height="6.500" rx="1.500"/><rect x="13.500" y="4" width="6.500" height="6.500" rx="1.500"/><rect x="4" y="13.500" width="6.500" height="6.500" rx="1.500"/><rect x="13.500" y="13.500" width="6.500" height="6.500" rx="1.500"/></svg>ほかのゲーム</a>
       </div>
+      <div class="ui" data-gh-lang></div>
       <div class="ui" data-gh-member data-gh-event></div>
       <div id="note">実在の人物・団体の公式のゲームではありません。<br>睡眠はしっかりとりましょう。</div>
     </div>
@@ -604,13 +611,13 @@ a.gh-howto-open{cursor:pointer;white-space:nowrap;}
 </div>
 
 <div id="turn">スマホを、縦にしてください。</div>
-<script src="font.js?v=175"></script>
-<script src="scenes.js?v=175"></script>
-<script src="audio.js?v=175"></script>
-<script src="sound.js?v=175"></script>
-<script src="ui.js?v=175"></script>
+<script src="font.js?v=176"></script>
+<script src="scenes.js?v=176"></script>
+<script src="audio.js?v=176"></script>
+<script src="sound.js?v=176"></script>
+<script src="ui.js?v=176"></script>
 <script src="https://gunhana.com/gh-rank.js" defer></script>
-<script type="module" src="main.js?v=175"></script>
+<script type="module" src="main.js?v=176"></script>
 <script>
 // 応援欄に出す、このゲームの月額メンバーのおまけ（gunhana-support.js が読む）
 window.GH_GIFT='「お祝いのはっぴ」が使えます。「設定」の「主人公」で着られます。';   // イベントで応援してくれた人のお礼（合言葉を入れた時に出る文）

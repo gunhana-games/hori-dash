@@ -130,7 +130,7 @@
     back() { show($('ending'), false); show($('hud'), true); show($('bPause'), true); padShow(); stage.classList.remove('shut', 'slowshut'); },
     // 裏ボスの気配（q = 0 はじまり、1 暗くなる、2 条件の文）
     omen(q, o) {
-      const e = $('ending'), b = $('bEnd'); if (q === 0) { e.className = 'om' + (o.skip ? ' sk' : ''); b.textContent = 'とばす'; $('omMax').textContent = o.max; $('omNow').textContent = '今回は ' + o.hits + '回'; }
+      const e = $('ending'), b = $('bEnd'); if (q === 0) { e.className = 'om' + (o.skip ? ' sk' : ''); b.textContent = ghLang.id === 'ja' ? 'とばす' : '見せ場をとばす'; $('omMax').textContent = o.max; $('omNow').textContent = '今回は ' + o.hits + '回'; }
       if (q >= 1) e.classList.add('dk'); if (q === 2) { e.classList.add('tx'); b.textContent = '結果を見る'; }
     },
     // ボスの名前と体力（b = null で消す）
@@ -212,7 +212,7 @@
       $('msg').textContent = ''; $('rankBox').textContent = ''; if (G().S.ranked && window.GHRank) window.GHRank.finish(r.score, $('rankBox'), r.log); else if (UI.rankOpen === true && G().S.lv >= 1) $('rankBox').innerHTML = '<p class="no">' + (r.course === 'omote' ? 'おまけありの回なので、順位には入りません' : 'この遊び方は、順位には入りません') + '</p>';   // イベントの順位
       // 次の称号まで、あといくつか（目標を目の前に置く）
       const nx = window.RANKS.filter(k => !k.hide && /^nights>=\d+$/.test(k.if)).map(k => +k.if.slice(8)).filter(n => n > r.nights).sort((a, b) => a - b)[0];
-      $('next').innerHTML = r.end >= 2 ? '裏ボスもたおした' : r.end ? (r.hitsAt <= window.CFG.kageHits ? '裏ボスを、あと少しでたおせた' : 'ぶつかった数 <b>' + r.hitsAt + '</b>回。<b>' + window.CFG.kageHits + '</b>回までなら、裏ボスが出る') : r.course !== 'omote' ? '' : nx ? '次の称号まで、あと<b>' + (nx - r.nights) + '</b>夜' : '';
+      $('next').innerHTML = r.end >= 2 ? '裏ボスもたおした' : r.end ? (r.hitsAt <= window.CFG.kageHits ? '裏ボスを、あと少しでたおせた' : 'ぶつかった数 <b>' + r.hitsAt + '</b>回。<b>' + window.CFG.kageHits + '</b>回までなら、裏ボスが出る') : r.course !== 'omote' ? '' : nx ? '次の称号まで、あと<b>' + (nx - r.nights) + '</b>' + (ghLang.id === 'ja' ? '夜' : '') : '';
       $('misRes').innerHTML = (r.misDone ? '<span class="lv">お題クリア ' + r.misDone + '</span><span class="tx">つぎは、' + esc(r.mis.text) + '</span>' : misHtml(r.mis)); $('misRes').classList.toggle('done', !!r.misDone);
       setTimeout(() => { stage.classList.remove('shut', 'slowshut'); show($('hud'), false); show($('ending'), false); show($('sResult'), true); window.ghTrack && window.ghTrack('result_view'); $('sResult').querySelector('.scroll').scrollTop = 0; const sr = $('sResult'); sr.classList.remove('in'); void sr.offsetWidth; sr.classList.add('in'); }, 260);
       try { window.ghTrack && window.ghTrack('result_view', { score: r.score, nights: r.nights }); } catch (e) { }
@@ -259,7 +259,7 @@
     // 数字（起きていた時間・点・こえた夜）
     const boxY = 980, boxH = 176;
     g.fillStyle = 'rgba(255,255,255,0.07)'; round(g, 46, boxY, W - 92, boxH, 24); g.fill();
-    const cols = [r.course === 'rush' ? ['かかった時間', clockText(r.towerT), 0.27] : ['起きていた時間', timeText(r.awake), 0.27], ['点', r.score.toLocaleString(), 0.64], [r.course === 'rush' ? 'たおしたボス' : 'こえた夜', r.course === 'rush' ? r.boss + '体' : r.nights + 'つ', 0.88]];
+    const cols = [r.course === 'rush' ? ['かかった時間', clockText(r.towerT), 0.27] : ['起きていた時間', timeText(r.awake), 0.27], [ghLang.id === 'ja' ? '点' : 'スコア', r.score.toLocaleString(), 0.64], [r.course === 'rush' ? 'たおしたボス' : 'こえた夜', r.course === 'rush' ? r.boss + '体' : r.nights + 'つ', 0.88]];
     for (const [label, val, x] of cols) {
       g.fillStyle = '#bcd0ff'; g.font = '700 26px ' + MARU; g.fillText(label, W * x, boxY + 50);
       g.fillStyle = '#fff7e6'; fitText(g, val, W * x, boxY + 132, x < 0.3 ? 400 : x < 0.7 ? 300 : 180, 74, DELA, 400);
@@ -483,7 +483,7 @@
       $('msg').textContent = '画像を保存しました。';
     };
     $('bShare').onclick = async () => {
-      const text = shareText();
+      const text = T(shareText());
       if (matchMedia('(pointer:coarse)').matches && await shareFile(text)) return;
       let copied = false;
       try { if (cardBlob && navigator.clipboard && window.ClipboardItem) { const png = new Promise(ok => { const i = new Image(); i.onload = () => { const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; c.getContext('2d').drawImage(i, 0, 0); c.toBlob(ok, 'image/png'); }; i.src = $('card').src; }); await navigator.clipboard.write([new ClipboardItem({ 'image/png': png })]); copied = true; } } catch (e) { }

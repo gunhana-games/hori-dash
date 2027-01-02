@@ -315,6 +315,9 @@
   @media (prefers-reduced-motion:reduce){ *{animation-duration:.01s!important;animation-iteration-count:1!important;transition-duration:.01s!important} #tapStart{opacity:1}
     /* 出て消える表示は、一瞬で消えると読めないので長さを残す */
     #banner.on{animation-duration:2.3s!important} #clear *{animation-duration:.4s!important} .pop{animation-duration:.75s!important} .pop.micro{animation-duration:1.5s!important} }
+  /* 題名より上の細い帯（イベントの案内・月額メンバー）の分だけ、下げる */
+  #sTitle{padding-top:calc(2.6vh + env(safe-area-inset-top) + var(--gh-top, 0px))} #sTitle>.gh-top-sp{display:none}
+  #stage:has(#sTitle:not(.hide)) #bSound{top:calc(12px + env(safe-area-inset-top) + var(--gh-top, 0px))}
 </style>
 <script type="importmap">{"imports":{"three":"./lib/three.module.js","three/addons/":"./lib/jsm/"}}</script>
 </head>
@@ -528,6 +531,7 @@ a.gh-howto-open{cursor:pointer;white-space:nowrap;}
 
   <!-- 最初の画面（どこを押しても始まる） -->
   <div id="sTitle" class="screen hide">
+    <div class="ui" data-gh-member data-gh-event data-gh-top></div>
     <div>
       <h1 id="logo"><img id="logoA" src="assets/title_a.png" alt="ホリ" width="419" height="222"><img id="logoB" src="assets/title_b.png" alt="ダッシュ" width="934" height="299"></h1>
     </div>
@@ -544,7 +548,6 @@ a.gh-howto-open{cursor:pointer;white-space:nowrap;}
         <a href="https://gunhana.com/" aria-label="ほかのゲームも遊ぶ"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="6.500" height="6.500" rx="1.500"/><rect x="13.500" y="4" width="6.500" height="6.500" rx="1.500"/><rect x="4" y="13.500" width="6.500" height="6.500" rx="1.500"/><rect x="13.500" y="13.500" width="6.500" height="6.500" rx="1.500"/></svg>ほかのゲーム</a>
       </div>
       <div class="ui" data-gh-lang></div>
-      <div class="ui" data-gh-member data-gh-event></div>
       <div id="note">実在の人物・団体の公式のゲームではありません。<br>睡眠はしっかりとりましょう。</div>
     </div>
   </div>
